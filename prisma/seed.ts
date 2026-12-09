@@ -7,7 +7,6 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Mulai seeding database Nexlune...");
 
-  // 1. Seed Demo Users (Admin & Member)
   const adminPassword = await bcrypt.hash("admin123", 10);
   const memberPassword = await bcrypt.hash("member123", 10);
 
@@ -33,15 +32,14 @@ async function main() {
     },
   });
 
-  // 2. Seed Games & Products
   const gamesData = [
     {
       slug: "mobile-legends",
-      name: "Mobile Legends: Bang Bang",
+      name: "Mobile Legends Bang Bang",
       publisher: "Moonton",
       category: "MOBA",
-      imageUrl: "https://placehold.co/600x800/1e1b4b/c084fc.png?text=Mobile+Legends",
-      bannerUrl: "https://placehold.co/1200x400/0f172a/a855f7.png?text=Mobile+Legends+Top+Up",
+      imageUrl: "/images/games/mobile_legends.webp",
+      bannerUrl: "/images/banner_1.jpg",
       needsZoneId: true,
       isPopular: true,
       products: [
@@ -58,10 +56,10 @@ async function main() {
       name: "Valorant",
       publisher: "Riot Games",
       category: "FPS",
-      imageUrl: "https://placehold.co/600x800/3b0764/f43f5e.png?text=VALORANT",
-      bannerUrl: "https://placehold.co/1200x400/18181b/f43f5e.png?text=Valorant+Points",
+      imageUrl: "/images/games/valorant.webp",
+      bannerUrl: "/images/banner_2.jpg",
       needsZoneId: false,
-      isPopular: true,
+      isPopular: false,
       products: [
         { name: "475 Valorant Points", amount: 475, price: 54000 },
         { name: "1000 Valorant Points", amount: 1000, price: 108000, badge: "POPULER" },
@@ -74,8 +72,8 @@ async function main() {
       name: "Genshin Impact",
       publisher: "HoYoverse",
       category: "RPG",
-      imageUrl: "https://placehold.co/600x800/172554/60a5fa.png?text=Genshin+Impact",
-      bannerUrl: "https://placehold.co/1200x400/0f172a/60a5fa.png?text=Genshin+Impact+Crystals",
+      imageUrl: "/images/games/genshin_impact.webp",
+      bannerUrl: "/images/banner_3.jpg",
       needsZoneId: true,
       isPopular: true,
       products: [
@@ -90,8 +88,8 @@ async function main() {
       name: "Free Fire",
       publisher: "Garena",
       category: "Battle Royale",
-      imageUrl: "https://placehold.co/600x800/431407/fb923c.png?text=Free+Fire",
-      bannerUrl: "https://placehold.co/1200x400/1c1917/fb923c.png?text=Free+Fire+Diamonds",
+      imageUrl: "/images/games/free_fire.webp",
+      bannerUrl: "/images/banner_1.jpg",
       needsZoneId: false,
       isPopular: true,
       products: [
@@ -106,8 +104,8 @@ async function main() {
       name: "Honor of Kings",
       publisher: "Level Infinite",
       category: "MOBA",
-      imageUrl: "https://placehold.co/600x800/312e81/fbbf24.png?text=Honor+of+Kings",
-      bannerUrl: "https://placehold.co/1200x400/1e1b4b/fbbf24.png?text=Honor+of+Kings+Tokens",
+      imageUrl: "/images/games/honor_of_kings.webp",
+      bannerUrl: "/images/banner_2.jpg",
       needsZoneId: false,
       isPopular: true,
       products: [
@@ -122,15 +120,31 @@ async function main() {
       name: "PUBG Mobile",
       publisher: "Krafton",
       category: "Battle Royale",
-      imageUrl: "https://placehold.co/600x800/1f2937/facc15.png?text=PUBG+Mobile",
-      bannerUrl: "https://placehold.co/1200x400/111827/facc15.png?text=PUBG+Mobile+UC",
+      imageUrl: "/images/games/pubg_mobile.webp",
+      bannerUrl: "/images/banner_3.jpg",
       needsZoneId: false,
-      isPopular: false,
+      isPopular: true,
       products: [
         { name: "60 UC", amount: 60, price: 14500 },
         { name: "325 UC", amount: 325, price: 72000, badge: "POPULER" },
         { name: "660 UC", amount: 660, price: 142000 },
         { name: "1800 UC", amount: 1800, price: 355000, originalPrice: 380000, badge: "HEMAT" },
+      ],
+    },
+    {
+      slug: "roblox",
+      name: "Roblox",
+      publisher: "Roblox Corporation",
+      category: "Sandbox",
+      imageUrl: "/images/games/roblox.webp",
+      bannerUrl: "/images/banner_1.jpg",
+      needsZoneId: false,
+      isPopular: true,
+      products: [
+        { name: "80 Robux", amount: 80, price: 15000 },
+        { name: "400 Robux", amount: 400, price: 72000, badge: "POPULER" },
+        { name: "800 Robux", amount: 800, price: 142000 },
+        { name: "1700 Robux", amount: 1700, price: 295000, originalPrice: 315000, badge: "HEMAT" },
       ],
     },
   ];
@@ -157,7 +171,6 @@ async function main() {
     }
   }
 
-  // 3. Seed Promo Codes (termasuk 1 promo kedaluwarsa untuk uji validasi)
   await prisma.promoCode.upsert({
     where: { code: "NEXLUNE10" },
     update: {},
@@ -201,7 +214,6 @@ async function main() {
     },
   });
 
-  // 4. Seed 2 Sampel Transaksi untuk demo Cek Invoice & Admin Dashboard
   const mlGame = await prisma.game.findUnique({
     where: { slug: "mobile-legends" },
     include: { products: true },

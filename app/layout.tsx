@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${plusJakartaSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-navy font-sans text-cloud">
+      <body className="min-h-full flex flex-col bg-base font-sans text-ink selection:bg-accent/30 selection:text-ink">
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
