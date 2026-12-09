@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -21,6 +21,7 @@ const BANNERS = [
 
 export default function HeroCarousel() {
   const [current, setCurrent] = useState(0);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -37,9 +38,28 @@ export default function HeroCarousel() {
     setCurrent((prev) => (prev + 1) % BANNERS.length);
   };
 
+  function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+    touchStartX.current = event.touches[0].clientX;
+  }
+
+  function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
+    if (touchStartX.current === null) return;
+    const delta = touchStartX.current - event.changedTouches[0].clientX;
+    if (delta > 40) {
+      nextSlide();
+    } else if (delta < -40) {
+      prevSlide();
+    }
+    touchStartX.current = null;
+  }
+
   return (
-    <section className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
-      <div className="group relative overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-white/5 transition-colors duration-300 hover:border-accent/40">
+    <section className="mx-auto max-w-[1440px] px-3.5 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-white/5 transition-colors duration-300 hover:border-accent/40 sm:rounded-2xl"
+      >
         <div
           className="flex transition-transform duration-500 ease-out"
           style={{ transform: `translateX(-${current * 100}%)` }}
@@ -61,37 +81,37 @@ export default function HeroCarousel() {
           ))}
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-base/75 via-base/20 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-canvas/75 via-canvas/20 to-transparent sm:h-20" />
 
         <button
           type="button"
           onClick={prevSlide}
           aria-label="Banner sebelumnya"
-          className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-base/75 text-ink opacity-90 backdrop-blur-md transition-all duration-200 hover:scale-110 hover:border-accent hover:bg-accent-strong hover:text-base hover:opacity-100 active:scale-95 sm:left-4 sm:opacity-0 sm:group-hover:opacity-100"
+          className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-canvas/80 text-ink opacity-90 transition-all duration-200 hover:scale-110 hover:border-accent hover:bg-accent-strong hover:text-canvas hover:opacity-100 active:scale-95 sm:left-4 sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover:opacity-100"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
 
         <button
           type="button"
           onClick={nextSlide}
           aria-label="Banner berikutnya"
-          className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-base/75 text-ink opacity-90 backdrop-blur-md transition-all duration-200 hover:scale-110 hover:border-accent hover:bg-accent-strong hover:text-base hover:opacity-100 active:scale-95 sm:right-4 sm:opacity-0 sm:group-hover:opacity-100"
+          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-canvas/80 text-ink opacity-90 transition-all duration-200 hover:scale-110 hover:border-accent hover:bg-accent-strong hover:text-canvas hover:opacity-100 active:scale-95 sm:right-4 sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover:opacity-100"
         >
-          <ChevronRight className="h-5 w-5" />
+          <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
 
-        <div className="absolute bottom-3.5 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-base/75 px-3.5 py-1.5 backdrop-blur-md">
+        <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/10 bg-canvas/80 px-2.5 py-1 sm:bottom-3.5 sm:gap-2 sm:px-3.5 sm:py-1.5">
           {BANNERS.map((banner, idx) => (
             <button
               key={banner.src}
               type="button"
               onClick={() => setCurrent(idx)}
               aria-label={`Slide ${idx + 1}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
+              className={`h-1.5 rounded-full transition-all duration-300 sm:h-2 ${
                 current === idx
-                  ? "w-7 bg-accent shadow-[0_0_10px_rgba(56,189,248,0.8)]"
-                  : "w-2 bg-ink/35 hover:bg-ink/75"
+                  ? "w-5 bg-accent shadow-[0_0_10px_rgba(56,189,248,0.8)] sm:w-7"
+                  : "w-1.5 bg-ink/35 hover:bg-ink/75 sm:w-2"
               }`}
             />
           ))}

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-base: #121316;
+  --color-canvas: #121316;
   --color-surface: #1B1D22;
   --color-surface-hover: #24272F;
   --color-border-subtle: #2C303A;
@@ -14,14 +14,13 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     background-color: #121316;
-    background-image: radial-gradient(
-      ellipse 70% 35% at 50% -8%,
-      rgba(56, 189, 248, 0.12),
-      transparent 70%
-    );
-    background-attachment: fixed;
     color: #EAECEF;
   }
 
@@ -30,6 +29,15 @@
   [role="button"] {
     cursor: pointer;
   }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .card-sheen {

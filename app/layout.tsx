@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackgroundPattern from "@/components/BackgroundPattern";
+import { RegionProvider } from "@/components/RegionContext";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -22,10 +24,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${plusJakartaSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-base font-sans text-ink selection:bg-accent/30 selection:text-ink">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+      <body className="relative min-h-full flex flex-col bg-canvas font-sans text-ink selection:bg-accent/30 selection:text-ink">
+        <RegionProvider>
+          <BackgroundPattern />
+          <Navbar />
+          <main className="relative z-10 flex-1">{children}</main>
+          <Footer />
+        </RegionProvider>
       </body>
     </html>
   );
