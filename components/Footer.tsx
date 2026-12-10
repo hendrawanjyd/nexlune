@@ -8,8 +8,9 @@ import { useRegion } from "@/components/RegionContext";
 const PAYMENT_LOGOS = [
   { name: "QRIS", src: "/images/payments/qris.png", imgClass: "w-15 sm:w-16" },
   { name: "GoPay", src: "/images/payments/gopay.png", imgClass: "w-[70px] sm:w-[74px]" },
-  { name: "DANA", src: "/images/payments/dana.webp", imgClass: "w-[68px] sm:w-[72px]" },
+  { name: "DANA", src: "/images/payments/dana.jpg", imgClass: "w-[68px] sm:w-[72px]" },
   { name: "BCA", src: "/images/payments/bca.jpg", imgClass: "w-[64px] sm:w-[68px]" },
+  { name: "BNI", src: "/images/payments/bni.jpg", imgClass: "w-[64px] sm:w-[68px]" },
 ];
 
 function InstagramIcon() {
@@ -90,7 +91,7 @@ function FacebookIcon() {
 }
 
 export default function Footer() {
-  const { region, language, currency } = useRegion();
+  const { language } = useRegion();
   const isEn = language === "EN";
 
   const footerLinks = [
@@ -101,7 +102,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="relative z-10 mt-8 border-t border-border-subtle bg-surface sm:mt-10">
+    <footer className="relative z-10 mt-0 border-t border-border-subtle bg-surface">
       <div className="mx-auto max-w-[1440px] px-4 py-9 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-4">
