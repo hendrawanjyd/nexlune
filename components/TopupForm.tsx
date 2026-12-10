@@ -26,6 +26,8 @@ type ProductItem = {
   price: number;
   originalPrice: number | null;
   badge: string | null;
+  category: string | null;
+  imageUrl: string | null;
 };
 
 type GameDetail = {
@@ -110,6 +112,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
   },
 ];
 
+const CATEGORY_ORDER = ["Membership", "Pass", "Diamonds", "UC", "Tokens", "Robux"];
 const GENSHIN_SERVERS = ["Asia", "America", "Europe", "TW, HK, MO"];
 const MYR_RATE = 3600;
 
@@ -120,10 +123,38 @@ function formatPrice(idrValue: number, currency: "IDR" | "MYR") {
   return `Rp${idrValue.toLocaleString("id-ID")}`;
 }
 
+function groupProducts(products: ProductItem[]) {
+  const hasCategories = products.some((p) => Boolean(p.category));
+  if (!hasCategories) {
+    return [{ title: null as string | null, items: products }];
+  }
+
+  const map = new Map<string, ProductItem[]>();
+  for (const product of products) {
+    const key = product.category || "Lainnya";
+    const list = map.get(key) ?? [];
+    list.push(product);
+    map.set(key, list);
+  }
+
+  return Array.from(map.entries())
+    .sort(([a], [b]) => {
+      const idxA = CATEGORY_ORDER.indexOf(a);
+      const idxB = CATEGORY_ORDER.indexOf(b);
+      const safeA = idxA === -1 ? 999 : idxA;
+      const safeB = idxB === -1 ? 999 : idxB;
+      return safeA - safeB;
+    })
+    .map(([title, items]) => ({ title, items }));
+}
+
 export default function TopupForm({ game }: { game: GameDetail }) {
   const { language, currency } = useRegion();
   const isEn = language === "EN";
   const isGenshin = game.slug === "genshin-impact";
+
+  const productGroups = groupProducts(game.products);
+  const defaultProduct = productGroups[0]?.items[0] ?? null;
 
   const [userId, setUserId] = useState("");
   const [zoneId, setZoneId] = useState(isGenshin ? "Asia" : "");
@@ -132,7 +163,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   const [isCheckingNick, setIsCheckingNick] = useState(false);
 
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
-    game.products[0] ?? null
+    defaultProduct
   );
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(
     null
@@ -372,11 +403,11 @@ export default function TopupForm({ game }: { game: GameDetail }) {
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1440px] px-3.5 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-3.5 pt-6 pb-4 sm:px-6 sm:pt-8 sm:pb-6 lg:px-8">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
           <div className="space-y-5 sm:space-y-6 lg:col-span-8">
             <section className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
-              <div className="mb-4 sm:mb-5">
+              <div className="mb-5">
                 <h2 className="text-base font-bold text-ink sm:text-lg">
                   {isEn ? "Select Top-Up Nominal" : "Pilih Nominal Top Up"}
                 </h2>
@@ -387,51 +418,129 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-                {game.products.map((product) => {
-                  const isSelected = selectedProduct?.id === product.id;
+              <div className="space-y-6">
+                {productGroups.map((group, groupIndex) => (
+                  <div key={group.title ?? groupIndex}>
+                    {group.title && (
+                      <h3 className="mb-3 text-xs font-extrabold tracking-wider text-ink-muted uppercase">
+                        {group.title}
+                      </h3>
+                    )}
 
-                  return (
-                    <button
-                      key={product.id}
-                      type="button"
-                      onClick={() => handleSelectProduct(product)}
-                      className={`card-sheen group relative flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 active:scale-[0.98] ${
-                        isSelected
-                          ? "border-accent bg-accent/12 shadow-[0_10px_28px_-10px_rgba(56,189,248,0.5)] ring-1 ring-accent/40"
-                          : "border-border-subtle bg-canvas/70 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface-hover"
-                      }`}
+                    <div
+                      className={
+                        group.items.some((item) => Boolean(item.imageUrl))
+                          ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
+                          : "grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3"
+                      }
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-bold text-ink transition-colors group-hover:text-accent">
-                          {product.name}
-                        </span>
-                        {isSelected && (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
-                        )}
-                      </div>
+                      {group.items.map((product) => {
+                        const isSelected = selectedProduct?.id === product.id;
+                        const savings =
+                          product.originalPrice && product.originalPrice > product.price
+                            ? product.originalPrice - product.price
+                            : 0;
 
-                      <div className="mt-4 flex items-end justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-extrabold text-accent">
-                            {formatPrice(product.price, currency)}
-                          </p>
-                          {product.originalPrice && (
-                            <p className="text-[11px] text-ink-muted line-through">
-                              {formatPrice(product.originalPrice, currency)}
-                            </p>
-                          )}
-                        </div>
+                        if (product.imageUrl) {
+                          return (
+                            <button
+                              key={product.id}
+                              type="button"
+                              onClick={() => handleSelectProduct(product)}
+                              className={`card-sheen group relative flex flex-col overflow-hidden rounded-xl border bg-[#161D2A] text-left transition-all duration-200 active:scale-[0.98] ${
+                                isSelected
+                                  ? "border-accent shadow-[0_10px_24px_-8px_rgba(56,189,248,0.55)] ring-1 ring-accent/50"
+                                  : "border-border-subtle hover:-translate-y-0.5 hover:border-accent/60"
+                              }`}
+                            >
+                              {isSelected && (
+                                <CheckCircle2 className="absolute right-2 top-2 z-10 h-3.5 w-3.5 text-accent" />
+                              )}
 
-                        {product.badge && (
-                          <span className="rounded-md border border-accent/35 bg-accent/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">
-                            {product.badge}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
+                              <div className="relative aspect-16/10 w-full overflow-hidden bg-[#161D2A]">
+                                <Image
+                                  src={product.imageUrl}
+                                  alt={product.name}
+                                  fill
+                                  unoptimized
+                                  sizes="(max-width: 640px) 45vw, 160px"
+                                  className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-[#161D2A] to-transparent" />
+                              </div>
+
+                              <div className="flex flex-1 flex-col justify-between bg-[#161D2A] p-2.5">
+                                <p className="line-clamp-2 text-xs font-bold leading-snug text-ink transition-colors group-hover:text-accent">
+                                  {product.name}
+                                </p>
+
+                                <div className="mt-2">
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    <span className="text-xs font-extrabold text-accent sm:text-[13px]">
+                                      {formatPrice(product.price, currency)}
+                                    </span>
+                                    {savings > 0 && (
+                                      <span className="rounded bg-amber-500/18 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">
+                                        -{formatPrice(savings, currency)}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {product.originalPrice && (
+                                    <p className="mt-0.5 text-[10px] font-medium text-ink-muted line-through">
+                                      {formatPrice(product.originalPrice, currency)}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        }
+
+                        return (
+                          <button
+                            key={product.id}
+                            type="button"
+                            onClick={() => handleSelectProduct(product)}
+                            className={`card-sheen group relative flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 active:scale-[0.98] ${
+                              isSelected
+                                ? "border-accent bg-accent/12 shadow-[0_10px_28px_-10px_rgba(56,189,248,0.5)] ring-1 ring-accent/40"
+                                : "border-border-subtle bg-canvas/70 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface-hover"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-sm font-bold text-ink transition-colors group-hover:text-accent">
+                                {product.name}
+                              </span>
+                              {isSelected && (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
+                              )}
+                            </div>
+
+                            <div className="mt-4 flex items-end justify-between gap-2">
+                              <div>
+                                <p className="text-sm font-extrabold text-accent">
+                                  {formatPrice(product.price, currency)}
+                                </p>
+                                {product.originalPrice && (
+                                  <p className="text-[11px] text-ink-muted line-through">
+                                    {formatPrice(product.originalPrice, currency)}
+                                  </p>
+                                )}
+                              </div>
+
+                              {product.badge && (
+                                <span className="rounded-md border border-accent/35 bg-accent/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">
+                                  {product.badge}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </section>
 

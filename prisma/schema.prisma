@@ -69,6 +69,8 @@ model Product {
   price         Int
   originalPrice Int?
   badge         String?
+  category      String?
+  imageUrl      String?
   isActive      Boolean  @default(true)
   orders        Order[]
   createdAt     DateTime @default(now())

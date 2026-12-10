@@ -43,10 +43,69 @@ async function main() {
       needsZoneId: false,
       isPopular: true,
       products: [
-        { name: "70 Diamonds", amount: 70, price: 10000 },
-        { name: "140 Diamonds", amount: 140, price: 19500 },
-        { name: "355 Diamonds", amount: 355, price: 48000, badge: "POPULER" },
-        { name: "720 Diamonds", amount: 720, price: 95000, originalPrice: 102000, badge: "HEMAT" },
+        {
+          name: "5 Diamonds",
+          amount: 5,
+          price: 950,
+          originalPrice: 1000,
+          imageUrl: "/images/items/free-fire/dm-small.webp",
+        },
+        {
+          name: "12 Diamonds",
+          amount: 12,
+          price: 1950,
+          originalPrice: 2000,
+          imageUrl: "/images/items/free-fire/dm-small.webp",
+        },
+        {
+          name: "50 Diamonds",
+          amount: 50,
+          price: 7600,
+          originalPrice: 8000,
+          imageUrl: "/images/items/free-fire/dm-small.webp",
+        },
+        {
+          name: "70 Diamonds",
+          amount: 70,
+          price: 9500,
+          originalPrice: 10000,
+          imageUrl: "/images/items/free-fire/dm-medium.webp",
+        },
+        {
+          name: "140 Diamonds",
+          amount: 140,
+          price: 19000,
+          originalPrice: 20000,
+          imageUrl: "/images/items/free-fire/dm-medium.webp",
+        },
+        {
+          name: "355 Diamonds",
+          amount: 355,
+          price: 47500,
+          originalPrice: 50000,
+          imageUrl: "/images/items/free-fire/dm-large.webp",
+        },
+        {
+          name: "720 Diamonds",
+          amount: 720,
+          price: 95000,
+          originalPrice: 100000,
+          imageUrl: "/images/items/free-fire/dm-large.webp",
+        },
+        {
+          name: "1450 Diamonds",
+          amount: 1450,
+          price: 190000,
+          originalPrice: 200000,
+          imageUrl: "/images/items/free-fire/dm-chest.webp",
+        },
+        {
+          name: "2180 Diamonds",
+          amount: 2180,
+          price: 285000,
+          originalPrice: 300000,
+          imageUrl: "/images/items/free-fire/dm-chest.webp",
+        },
       ],
     },
     {
@@ -333,18 +392,45 @@ async function main() {
       create: gameInfo,
     });
 
-    const existingCount = await prisma.product.count({
-      where: { gameId: game.id },
-    });
+    const targetNames = products.map((p) => p.name);
 
-    if (existingCount === 0) {
-      await prisma.product.createMany({
-        data: products.map((p) => ({
-          ...p,
-          gameId: game.id,
-        })),
+    for (const product of products) {
+      const existing = await prisma.product.findFirst({
+        where: { gameId: game.id, name: product.name },
       });
+
+      const productPayload = {
+        name: product.name,
+        amount: product.amount,
+        price: product.price,
+        originalPrice: "originalPrice" in product ? (product.originalPrice ?? null) : null,
+        badge: "badge" in product ? (product.badge ?? null) : null,
+        category: "category" in product ? (product.category ?? null) : null,
+        imageUrl: "imageUrl" in product ? (product.imageUrl ?? null) : null,
+      };
+
+      if (existing) {
+        await prisma.product.update({
+          where: { id: existing.id },
+          data: productPayload,
+        });
+      } else {
+        await prisma.product.create({
+          data: {
+            ...productPayload,
+            gameId: game.id,
+          },
+        });
+      }
     }
+
+    await prisma.product.deleteMany({
+      where: {
+        gameId: game.id,
+        name: { notIn: targetNames },
+        orders: { none: {} },
+      },
+    });
   }
 
   await prisma.promoCode.upsert({

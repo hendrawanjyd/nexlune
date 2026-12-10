@@ -42,6 +42,8 @@ export default async function GameTopupPage({
       originalPrice:
         product.originalPrice != null ? Number(product.originalPrice) : null,
       badge: product.badge ?? null,
+      category: product.category ?? null,
+      imageUrl: product.imageUrl ?? null,
     })),
   };
 
