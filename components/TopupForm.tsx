@@ -457,7 +457,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                 <CheckCircle2 className="absolute right-2 top-2 z-10 h-3.5 w-3.5 text-accent" />
                               )}
 
-                              <div className="relative aspect-16/10 w-full overflow-hidden bg-[#161D2A]">
+                              <div className="relative aspect-square w-full overflow-hidden bg-[#161D2A]">
                                 <Image
                                   src={product.imageUrl}
                                   alt={product.name}
@@ -466,7 +466,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                   sizes="(max-width: 640px) 45vw, 160px"
                                   className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
                                 />
-                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-[#161D2A] to-transparent" />
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#161D2A] via-[#161D2A]/55 to-transparent" />
                               </div>
 
                               <div className="flex flex-1 flex-col justify-between bg-[#161D2A] p-2.5">

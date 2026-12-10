@@ -32,7 +32,29 @@ async function main() {
     },
   });
 
-  const gamesData = [
+  type SeedProduct = {
+    name: string;
+    amount: number;
+    price: number;
+    originalPrice?: number;
+    badge?: string;
+    category?: string;
+    imageUrl?: string;
+  };
+
+  type SeedGame = {
+    slug: string;
+    name: string;
+    publisher: string;
+    category: string;
+    imageUrl: string;
+    bannerUrl: string;
+    needsZoneId: boolean;
+    isPopular: boolean;
+    products: SeedProduct[];
+  };
+
+  const gamesData: SeedGame[] = [
     {
       slug: "free-fire",
       name: "Free Fire",
@@ -150,12 +172,76 @@ async function main() {
       needsZoneId: true,
       isPopular: true,
       products: [
-        { name: "Weekly Diamond Pass", amount: 1, price: 28000, originalPrice: 32000, badge: "TERLARIS" },
-        { name: "86 Diamonds (78+8)", amount: 86, price: 22500 },
-        { name: "172 Diamonds (156+16)", amount: 172, price: 44500 },
-        { name: "257 Diamonds (234+23)", amount: 257, price: 66000, badge: "POPULER" },
-        { name: "514 Diamonds (468+46)", amount: 514, price: 131000 },
-        { name: "1050 Diamonds", amount: 1050, price: 265000, originalPrice: 280000, badge: "HEMAT" },
+        {
+          name: "Weekly Diamond Pass",
+          amount: 1,
+          price: 32561,
+          originalPrice: 37239,
+          imageUrl: "/images/items/mobile-legends/wdp.webp",
+        },
+        {
+          name: "53+6 Diamonds",
+          amount: 59,
+          price: 18526,
+          originalPrice: 22082,
+          imageUrl: "/images/items/mobile-legends/dm-pile.webp",
+        },
+        {
+          name: "77+8 Diamonds",
+          amount: 85,
+          price: 26573,
+          originalPrice: 31813,
+          imageUrl: "/images/items/mobile-legends/dm-pile.webp",
+        },
+        {
+          name: "154+16 Diamonds",
+          amount: 170,
+          price: 52958,
+          originalPrice: 63625,
+          imageUrl: "/images/items/mobile-legends/dm-pouch.webp",
+        },
+        {
+          name: "217+23 Diamonds",
+          amount: 240,
+          price: 74853,
+          originalPrice: 89823,
+          imageUrl: "/images/items/mobile-legends/dm-case.webp",
+        },
+        {
+          name: "256+40 Diamonds",
+          amount: 296,
+          price: 92443,
+          originalPrice: 110782,
+          imageUrl: "/images/items/mobile-legends/dm-case.webp",
+        },
+        {
+          name: "367+41 Diamonds",
+          amount: 408,
+          price: 126688,
+          originalPrice: 152699,
+          imageUrl: "/images/items/mobile-legends/dm-vault.webp",
+        },
+        {
+          name: "503+65 Diamonds",
+          amount: 568,
+          price: 172535,
+          originalPrice: 212581,
+          imageUrl: "/images/items/mobile-legends/dm-vault.webp",
+        },
+        {
+          name: "774+101 Diamonds",
+          amount: 875,
+          price: 264603,
+          originalPrice: 327479,
+          imageUrl: "/images/items/mobile-legends/dm-barrel.webp",
+        },
+        {
+          name: "1335+172 Diamonds",
+          amount: 1507,
+          price: 447617,
+          originalPrice: 564012,
+          imageUrl: "/images/items/mobile-legends/dm-barrel.webp",
+        },
       ],
     },
     {
@@ -403,10 +489,10 @@ async function main() {
         name: product.name,
         amount: product.amount,
         price: product.price,
-        originalPrice: "originalPrice" in product ? (product.originalPrice ?? null) : null,
-        badge: "badge" in product ? (product.badge ?? null) : null,
-        category: "category" in product ? (product.category ?? null) : null,
-        imageUrl: "imageUrl" in product ? (product.imageUrl ?? null) : null,
+        originalPrice: product.originalPrice ?? null,
+        badge: product.badge ?? null,
+        category: product.category ?? null,
+        imageUrl: product.imageUrl ?? null,
       };
 
       if (existing) {

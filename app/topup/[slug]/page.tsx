@@ -16,7 +16,7 @@ export default async function GameTopupPage({
     include: {
       products: {
         where: { isActive: true },
-        orderBy: { price: "asc" },
+        orderBy: [{ amount: "asc" }, { price: "asc" }],
       },
     },
   });
