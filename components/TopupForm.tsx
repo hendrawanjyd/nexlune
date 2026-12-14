@@ -493,6 +493,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                               "clash-royale",
                               "hay-day",
                               "brawl-stars",
+                              "monopoly-go",
+                              "valorant",
                             ].includes(game.slug);
 
                           return (
@@ -512,14 +514,24 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                               )}
 
                               {isTransparentIcon ? (
-                                <div className="flex h-28 w-full items-center justify-center bg-[#161D2A] px-4 pt-7 pb-2 sm:h-30">
+                                <div
+                                  className={`flex h-28 w-full items-center justify-center bg-[#161D2A] px-4 sm:h-30 ${
+                                    game.slug === "monopoly-go"
+                                      ? "py-2"
+                                      : "py-3"
+                                  }`}
+                                >
                                   <Image
                                     src={product.imageUrl}
                                     alt={product.name}
-                                    width={76}
-                                    height={76}
+                                    width={110}
+                                    height={110}
                                     unoptimized
-                                    className="max-h-16 w-auto max-w-[76px] rounded-xl object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-[74px]"
+                                    className={`w-auto rounded-xl object-contain transition-transform duration-300 ${
+                                      game.slug === "monopoly-go"
+                                        ? "h-24 max-w-[108px] scale-110 group-hover:scale-125"
+                                        : "max-h-16 max-w-[76px] group-hover:scale-110 sm:max-h-[74px]"
+                                    }`}
                                   />
                                 </div>
                               ) : (
