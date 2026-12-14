@@ -565,10 +565,42 @@ async function main() {
       needsZoneId: false,
       isPopular: false,
       products: [
-        { name: "Pass Royale Diamond", amount: 1, price: 179000, badge: "TERLARIS" },
-        { name: "80 Gems", amount: 80, price: 15500 },
-        { name: "500 Gems", amount: 500, price: 75000, badge: "POPULER" },
-        { name: "1200 Gems", amount: 1200, price: 149000 },
+        {
+          name: "Diamond Pass",
+          amount: 1,
+          price: 219090,
+          imageUrl: "/images/items/clash-royale/gems.webp",
+        },
+        {
+          name: "500 Gems",
+          amount: 500,
+          price: 91287,
+          imageUrl: "/images/items/clash-royale/gems.webp",
+        },
+        {
+          name: "1200 Gems",
+          amount: 1200,
+          price: 182575,
+          imageUrl: "/images/items/clash-royale/gems.webp",
+        },
+        {
+          name: "2500 Gems",
+          amount: 2500,
+          price: 365150,
+          imageUrl: "/images/items/clash-royale/gems.webp",
+        },
+        {
+          name: "6500 Gems",
+          amount: 6500,
+          price: 912875,
+          imageUrl: "/images/items/clash-royale/gems.webp",
+        },
+        {
+          name: "14000 Gems",
+          amount: 14000,
+          price: 1825750,
+          imageUrl: "/images/items/clash-royale/gems.webp",
+        },
       ],
     },
     {

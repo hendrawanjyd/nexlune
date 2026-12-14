@@ -475,9 +475,12 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         if (product.imageUrl) {
                           const isTransparentIcon =
                             product.imageUrl.toLowerCase().endsWith(".png") ||
-                            ["roblox", "honor-of-kings", "clash-of-clans"].includes(
-                              game.slug
-                            );
+                            [
+                              "roblox",
+                              "honor-of-kings",
+                              "clash-of-clans",
+                              "clash-royale",
+                            ].includes(game.slug);
 
                           return (
                             <button
@@ -503,7 +506,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                     width={76}
                                     height={76}
                                     unoptimized
-                                    className="max-h-16 w-auto max-w-[76px] object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-[74px]"
+                                    className="max-h-16 w-auto max-w-[76px] rounded-xl object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-[74px]"
                                   />
                                 </div>
                               ) : (
