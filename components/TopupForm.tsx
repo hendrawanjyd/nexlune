@@ -512,13 +512,13 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                     fill
                                     unoptimized
                                     sizes="(max-width: 640px) 45vw, 160px"
-                                    className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                    className="object-cover object-center transition-transform duration-300 will-change-transform group-hover:scale-105"
                                   />
-                                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#161D2A] via-[#161D2A]/55 to-transparent" />
+                                  <div className="pointer-events-none absolute -inset-x-px -bottom-px h-12 bg-linear-to-t from-[#161D2A] from-15% via-[#161D2A]/60 to-transparent" />
                                 </div>
                               )}
 
-                              <div className="flex flex-1 flex-col justify-between bg-[#161D2A] p-2.5">
+                              <div className="relative z-10 -mt-px flex flex-1 flex-col justify-between bg-[#161D2A] p-2.5">
                                 <p className="line-clamp-2 text-xs font-bold leading-snug text-ink transition-colors group-hover:text-accent">
                                   {product.name}
                                 </p>
