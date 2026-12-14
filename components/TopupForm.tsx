@@ -473,9 +473,9 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                             : 0;
 
                         if (product.imageUrl) {
-                          const isTransparentIcon = product.imageUrl
-                            .toLowerCase()
-                            .endsWith(".png");
+                          const isTransparentIcon =
+                            product.imageUrl.toLowerCase().endsWith(".png") ||
+                            product.imageUrl.includes("/items/roblox/");
 
                           return (
                             <button
