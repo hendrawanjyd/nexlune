@@ -532,17 +532,23 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                     sizes="(max-width: 640px) 45vw, 160px"
                                     className="object-cover object-center transition-transform duration-300 will-change-transform group-hover:scale-105"
                                   />
-                                  <div className="pointer-events-none absolute -inset-x-px -bottom-px h-12 bg-linear-to-t from-[#161D2A] from-15% via-[#161D2A]/60 to-transparent" />
+                                  <div className="pointer-events-none absolute -inset-x-px -bottom-px h-7 bg-linear-to-t from-[#161D2A] from-5% via-[#161D2A]/40 to-transparent" />
                                 </div>
                               )}
 
-                              <div className="relative z-10 -mt-px flex flex-1 flex-col justify-between bg-[#161D2A] p-2.5">
+                              <div
+                                className={`relative z-10 -mt-px flex flex-1 flex-col justify-between bg-[#161D2A] ${
+                                  isTransparentIcon
+                                    ? "p-2.5"
+                                    : "px-2.5 pt-2 pb-2.5"
+                                }`}
+                              >
                                 <p className="line-clamp-2 text-xs font-bold leading-snug text-ink transition-colors group-hover:text-accent">
                                   {product.name}
                                 </p>
 
                                 <div className="mt-2">
-                                  <div className="flex flex-wrap items-center gap-1">
+                                  <div className="flex flex-col items-start gap-1">
                                     <span className="text-xs font-extrabold text-accent sm:text-[13px]">
                                       {formatPrice(product.price, currency)}
                                     </span>

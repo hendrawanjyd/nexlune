@@ -519,8 +519,7 @@ async function main() {
         {
           name: "Gold Pass",
           amount: 1,
-          price: 109000,
-          originalPrice: 119000,
+          price: 126000,
           imageUrl: "/images/items/clash-of-clans/gold_pass.webp",
         },
         {
@@ -757,10 +756,54 @@ async function main() {
       needsZoneId: false,
       isPopular: false,
       products: [
-        { name: "60 Candies", amount: 60, price: 14500 },
-        { name: "180 Candies", amount: 180, price: 42000 },
-        { name: "316 Candies", amount: 316, price: 72000, badge: "POPULER" },
-        { name: "718 Candies", amount: 718, price: 145000, badge: "HEMAT" },
+        {
+          name: "61 Candies",
+          amount: 61,
+          price: 14414,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "186 Candies",
+          amount: 186,
+          price: 44144,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "318 Candies",
+          amount: 318,
+          price: 71171,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "686 Candies",
+          amount: 686,
+          price: 143243,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "1378 Candies",
+          amount: 1378,
+          price: 296396,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "2118 Candies",
+          amount: 2118,
+          price: 431532,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "3548 Candies",
+          amount: 3548,
+          price: 719820,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
+        {
+          name: "7108 Candies",
+          amount: 7108,
+          price: 1440541,
+          imageUrl: "/images/items/sausage-man/candies.webp",
+        },
       ],
     },
     {
