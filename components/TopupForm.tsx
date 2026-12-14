@@ -112,7 +112,18 @@ const PAYMENT_METHODS: PaymentMethod[] = [
   },
 ];
 
-const CATEGORY_ORDER = ["Genesis Crystals", "Chronal Nexus", "Membership", "Pass", "Diamonds", "UC", "Tokens", "Robux",];
+const CATEGORY_ORDER = [
+  "Genesis Crystals",
+  "Chronal Nexus",
+  "Coins",
+  "Membership",
+  "Pass",
+  "Diamonds",
+  "Farm Pass",
+  "UC",
+  "Tokens",
+  "Robux",
+];
 const GENSHIN_SERVERS = ["Asia", "America", "Europe", "TW, HK, MO"];
 const MYR_RATE = 3600;
 
@@ -480,6 +491,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                               "honor-of-kings",
                               "clash-of-clans",
                               "clash-royale",
+                              "hay-day",
+                              "brawl-stars",
                             ].includes(game.slug);
 
                           return (
