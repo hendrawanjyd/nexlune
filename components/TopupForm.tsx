@@ -112,15 +112,15 @@ const PAYMENT_METHODS: PaymentMethod[] = [
   },
 ];
 
-const CATEGORY_ORDER = ["Membership", "Pass", "Diamonds", "UC", "Tokens", "Robux"];
+const CATEGORY_ORDER = ["Genesis Crystals", "Chronal Nexus", "Membership", "Pass", "Diamonds", "UC", "Tokens", "Robux",];
 const GENSHIN_SERVERS = ["Asia", "America", "Europe", "TW, HK, MO"];
 const MYR_RATE = 3600;
 
 function formatPrice(idrValue: number, currency: "IDR" | "MYR") {
   if (currency === "MYR") {
-    return `RM${(idrValue / MYR_RATE).toFixed(2)}`;
+    return `RM ${(idrValue / MYR_RATE).toFixed(2)}`;
   }
-  return `Rp${idrValue.toLocaleString("id-ID")}`;
+  return `Rp ${idrValue.toLocaleString("id-ID")}`;
 }
 
 function groupProducts(products: ProductItem[]) {
@@ -154,6 +154,13 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   const isGenshin = game.slug === "genshin-impact";
 
   const productGroups = groupProducts(game.products);
+  const hasMultipleCategories = productGroups.length > 1;
+  const [activeCategory, setActiveCategory] = useState<string>(
+    productGroups[0]?.title ?? ""
+  );
+  const visibleGroups = hasMultipleCategories
+    ? productGroups.filter((group) => group.title === activeCategory)
+    : productGroups;
   const defaultProduct = productGroups[0]?.items[0] ?? null;
 
   const [userId, setUserId] = useState("");
@@ -418,10 +425,34 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                 </p>
               </div>
 
+              {hasMultipleCategories && (
+                <div className="mb-5 flex flex-wrap items-center gap-2.5">
+                  {productGroups.map((group) => {
+                    if (!group.title) return null;
+                    const isTabActive = activeCategory === group.title;
+
+                    return (
+                      <button
+                        key={group.title}
+                        type="button"
+                        onClick={() => setActiveCategory(group.title!)}
+                        className={`btn-sheen rounded-xl border px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm ${
+                          isTabActive
+                            ? "border-accent bg-accent/15 text-accent shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)]"
+                            : "border-border-subtle bg-surface text-ink-muted hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 hover:text-accent hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)]"
+                        }`}
+                      >
+                        {group.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="space-y-6">
-                {productGroups.map((group, groupIndex) => (
+                {visibleGroups.map((group, groupIndex) => (
                   <div key={group.title ?? groupIndex}>
-                    {group.title && (
+                    {!hasMultipleCategories && group.title && (
                       <h3 className="mb-3 text-xs font-extrabold tracking-wider text-ink-muted uppercase">
                         {group.title}
                       </h3>
@@ -442,6 +473,10 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                             : 0;
 
                         if (product.imageUrl) {
+                          const isTransparentIcon = product.imageUrl
+                            .toLowerCase()
+                            .endsWith(".png");
+
                           return (
                             <button
                               key={product.id}
@@ -453,21 +488,35 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                   : "border-border-subtle hover:-translate-y-0.5 hover:border-accent/60"
                               }`}
                             >
+
                               {isSelected && (
                                 <CheckCircle2 className="absolute right-2 top-2 z-10 h-3.5 w-3.5 text-accent" />
                               )}
 
-                              <div className="relative aspect-square w-full overflow-hidden bg-[#161D2A]">
-                                <Image
-                                  src={product.imageUrl}
-                                  alt={product.name}
-                                  fill
-                                  unoptimized
-                                  sizes="(max-width: 640px) 45vw, 160px"
-                                  className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                                />
-                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#161D2A] via-[#161D2A]/55 to-transparent" />
-                              </div>
+                              {isTransparentIcon ? (
+                                <div className="flex h-28 w-full items-center justify-center bg-[#161D2A] px-4 pt-7 pb-2 sm:h-30">
+                                  <Image
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    width={76}
+                                    height={76}
+                                    unoptimized
+                                    className="max-h-16 w-auto max-w-[76px] object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-[74px]"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="relative aspect-square w-full overflow-hidden bg-[#161D2A]">
+                                  <Image
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    fill
+                                    unoptimized
+                                    sizes="(max-width: 640px) 45vw, 160px"
+                                    className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#161D2A] via-[#161D2A]/55 to-transparent" />
+                                </div>
+                              )}
 
                               <div className="flex flex-1 flex-col justify-between bg-[#161D2A] p-2.5">
                                 <p className="line-clamp-2 text-xs font-bold leading-snug text-ink transition-colors group-hover:text-accent">
@@ -528,12 +577,6 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                   </p>
                                 )}
                               </div>
-
-                              {product.badge && (
-                                <span className="rounded-md border border-accent/35 bg-accent/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">
-                                  {product.badge}
-                                </span>
-                              )}
                             </div>
                           </button>
                         );
