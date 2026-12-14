@@ -270,7 +270,11 @@ export default function Navbar() {
               type="button"
               onClick={() => setIsRegionModalOpen(true)}
               aria-label="Pilih lokasi dan bahasa"
-              className="order-2 ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[11px] font-semibold text-ink transition-all duration-200 hover:border-accent/60 hover:bg-surface-hover hover:text-accent active:scale-95 sm:order-3 sm:ml-0 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs"
+              className={`btn-sheen order-2 ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:order-3 sm:ml-0 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs ${
+                isRegionModalOpen
+                  ? "border-accent bg-accent/15 text-accent shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)]"
+                  : "border-border-subtle bg-surface text-ink hover:border-accent hover:bg-accent/15 hover:text-accent hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)]"
+              }`}
             >
               {region === "MY" ? (
                 <MalaysiaFlag className="h-4 w-4" />
@@ -366,10 +370,10 @@ export default function Navbar() {
                     key={item.code}
                     type="button"
                     onClick={() => setRegion(item.code)}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] sm:px-4 sm:py-3 sm:text-sm ${
+                    className={`btn-sheen flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:px-4 sm:py-3 sm:text-sm ${
                       isSelected
-                        ? "border-accent bg-accent/10 text-ink shadow-[0_0_20px_-8px_rgba(56,189,248,0.65)]"
-                        : "border-border-subtle bg-canvas/60 text-ink-muted hover:border-accent/50 hover:bg-surface-hover hover:text-ink"
+                        ? "border-accent/50 bg-accent/8 text-accent/90 shadow-[0_0_12px_-6px_rgba(56,189,248,0.25)]"
+                        : "border-border-subtle bg-surface text-ink-muted hover:border-accent/50 hover:bg-accent/8 hover:text-accent/90"
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -399,10 +403,10 @@ export default function Navbar() {
                     key={item.code}
                     type="button"
                     onClick={() => setLanguage(item.code)}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] sm:px-4 sm:py-3 sm:text-sm ${
+                    className={`btn-sheen flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 sm:px-4 sm:py-3 sm:text-sm ${
                       isSelected
-                        ? "border-accent bg-accent/10 text-ink shadow-[0_0_20px_-8px_rgba(56,189,248,0.65)]"
-                        : "border-border-subtle bg-canvas/60 text-ink-muted hover:border-accent/50 hover:bg-surface-hover hover:text-ink"
+                        ? "border-accent/50 bg-accent/8 text-accent/90 shadow-[0_0_12px_-6px_rgba(56,189,248,0.25)]"
+                        : "border-border-subtle bg-surface text-ink-muted hover:border-accent/50 hover:bg-accent/8 hover:text-accent/90"
                     }`}
                   >
                     <span className="flex items-center gap-3">

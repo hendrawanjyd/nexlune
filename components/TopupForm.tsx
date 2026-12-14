@@ -475,7 +475,9 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         if (product.imageUrl) {
                           const isTransparentIcon =
                             product.imageUrl.toLowerCase().endsWith(".png") ||
-                            ["roblox", "honor-of-kings"].includes(game.slug);
+                            ["roblox", "honor-of-kings", "clash-of-clans"].includes(
+                              game.slug
+                            );
 
                           return (
                             <button
@@ -611,12 +613,16 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         setSelectedPayment(method);
                         setCheckoutNotice(null);
                       }}
-                      className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all duration-200 active:scale-[0.98] sm:p-4 ${
+                      className={`card-sheen group relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border bg-[#161D2A] p-3.5 text-left transition-all duration-200 active:scale-[0.98] sm:p-4 ${
                         isSelected
-                          ? "border-accent bg-accent/12 shadow-[0_10px_24px_-10px_rgba(56,189,248,0.45)] ring-1 ring-accent/40"
-                          : "border-border-subtle bg-canvas/70 hover:border-accent/60 hover:bg-surface-hover"
+                          ? "border-accent shadow-[0_10px_24px_-8px_rgba(56,189,248,0.55)] ring-1 ring-accent/50"
+                          : "border-border-subtle hover:-translate-y-0.5 hover:border-accent/60"
                       }`}
                     >
+                      {isSelected && (
+                        <CheckCircle2 className="absolute right-2.5 top-2.5 z-10 h-3.5 w-3.5 text-accent" />
+                      )}
+
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F1F3F5] px-2">
                           <Image
@@ -629,7 +635,13 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-ink">
+                          <p
+                            className={`truncate text-sm font-bold transition-colors ${
+                              isSelected
+                                ? "text-accent"
+                                : "text-ink group-hover:text-accent"
+                            }`}
+                          >
                             {method.name}
                           </p>
                           <p className="truncate text-xs text-ink-muted">
@@ -638,7 +650,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         </div>
                       </div>
 
-                      <div className="shrink-0 text-right">
+                      <div className="shrink-0 self-end text-right">
                         <p className="text-xs font-bold text-accent">
                           {method.fee === 0
                             ? isEn
@@ -671,8 +683,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                     {isEn ? "Promo Code (Optional)" : "Kode Promo (Opsional)"}
                   </label>
                   <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Tag className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                    <div className="group relative flex-1">
+                      <Tag className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
                       <input
                         type="text"
                         value={promoInput}
@@ -681,14 +693,14 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                           setPromoError(null);
                         }}
                         placeholder={isEn ? "Enter promo code" : "Masukkan kode promo"}
-                        className="w-full rounded-xl border border-border-subtle bg-canvas py-2.5 pl-10 pr-3 text-sm font-semibold text-ink uppercase placeholder:font-normal placeholder:normal-case placeholder:text-ink-muted/60 transition-all focus:border-accent focus:outline-none"
+                        className="w-full rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-11 pr-4 text-sm font-semibold text-ink uppercase placeholder:font-normal placeholder:normal-case placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleApplyPromo}
                       disabled={isCheckingPromo}
-                      className="btn-sheen shrink-0 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-canvas transition-all duration-200 hover:bg-accent-soft hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.6)] active:scale-95 disabled:opacity-60"
+                      className="btn-sheen shrink-0 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-canvas transition-all duration-200 hover:bg-accent-soft hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.6)] active:scale-95 disabled:opacity-60"
                     >
                       {isCheckingPromo ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -727,8 +739,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                   <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
                     {isEn ? "Receipt Email" : "Email Bukti Transaksi"}
                   </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                  <div className="group relative">
+                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
                     <input
                       type="email"
                       value={email}
@@ -737,7 +749,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         setCheckoutNotice(null);
                       }}
                       placeholder="nama@email.com"
-                      className="w-full rounded-xl border border-border-subtle bg-canvas py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted/60 transition-all focus:border-accent focus:outline-none"
+                      className="w-full rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-11 pr-4 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -768,7 +780,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                     placeholder={
                       isEn ? "Enter your game UID" : "Silakan masukkan User ID"
                     }
-                    className="w-full rounded-xl border border-border-subtle bg-canvas px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 transition-all duration-200 focus:border-accent focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.5)] focus:outline-none"
+                    className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                   />
                 </div>
 
@@ -786,10 +798,14 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                           setNickname(null);
                           setNicknameError(null);
                         }}
-                        className="w-full rounded-xl border border-border-subtle bg-canvas px-4 py-2.5 text-sm text-ink transition-all duration-200 focus:border-accent focus:outline-none"
+                        className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                       >
                         {GENSHIN_SERVERS.map((server) => (
-                          <option key={server} value={server}>
+                          <option
+                            key={server}
+                            value={server}
+                            className="bg-[#1C212B] text-ink"
+                          >
                             {server}
                           </option>
                         ))}
@@ -806,7 +822,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         placeholder={
                           isEn ? "Enter Zone ID (e.g. 2045)" : "Silakan masukkan Zone ID"
                         }
-                        className="w-full rounded-xl border border-border-subtle bg-canvas px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 transition-all duration-200 focus:border-accent focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.5)] focus:outline-none"
+                        className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                       />
                     )}
                   </div>
