@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,6 @@ import {
   Clock,
   Copy,
   CreditCard,
-  History,
   Loader2,
   RefreshCw,
   RotateCcw,
@@ -48,61 +47,6 @@ type SearchMode = "invoice" | "email" | "userid";
 type StatusFilter = "ALL" | "SUCCESS" | "PENDING" | "FAILED";
 
 const MYR_RATE = 3600;
-const RECENT_SEARCH_KEY = "nexlune_recent_searches";
-const EMPTY_SEARCHES: string[] = [];
-
-let recentListeners: Array<() => void> = [];
-let cachedRaw: string | null = null;
-let cachedParsed: string[] = EMPTY_SEARCHES;
-
-function subscribeRecentSearches(callback: () => void) {
-  recentListeners.push(callback);
-  return () => {
-    recentListeners = recentListeners.filter((fn) => fn !== callback);
-  };
-}
-
-function getRecentSearchesSnapshot(): string[] {
-  if (typeof window === "undefined") return EMPTY_SEARCHES;
-  try {
-    const raw = window.localStorage.getItem(RECENT_SEARCH_KEY);
-    if (raw === cachedRaw) return cachedParsed;
-    cachedRaw = raw;
-    const parsed = raw ? JSON.parse(raw) : [];
-    cachedParsed = Array.isArray(parsed)
-      ? parsed
-          .filter((item): item is string => typeof item === "string")
-          .slice(0, 4)
-      : EMPTY_SEARCHES;
-    return cachedParsed;
-  } catch {
-    return EMPTY_SEARCHES;
-  }
-}
-
-function getRecentSearchesServerSnapshot(): string[] {
-  return EMPTY_SEARCHES;
-}
-
-function saveRecentSearch(value: string) {
-  if (typeof window === "undefined") return;
-  const trimmed = value.trim();
-  if (!trimmed) return;
-  try {
-    const current = getRecentSearchesSnapshot();
-    const next = [
-      trimmed,
-      ...current.filter((item) => item !== trimmed),
-    ].slice(0, 4);
-    const raw = JSON.stringify(next);
-    window.localStorage.setItem(RECENT_SEARCH_KEY, raw);
-    cachedRaw = raw;
-    cachedParsed = next;
-    recentListeners.forEach((fn) => fn());
-  } catch {
-    return;
-  }
-}
 
 const PAYMENT_LABELS: Record<string, string> = {
   qris: "QRIS",
@@ -230,12 +174,6 @@ export default function TransactionChecker({
   const router = useRouter();
   const isEn = language === "EN";
 
-  const recentSearches = useSyncExternalStore(
-    subscribeRecentSearches,
-    getRecentSearchesSnapshot,
-    getRecentSearchesServerSnapshot
-  );
-
   const [searchMode, setSearchMode] = useState<SearchMode>("invoice");
   const [queryInput, setQueryInput] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -349,10 +287,6 @@ export default function TransactionChecker({
       setAppliedQueryLabel(cleaned);
       setActiveFilter("ALL");
       setSelectedOrderId(foundOrders[0]?.id ?? null);
-
-      if (mode === "invoice") {
-        saveRecentSearch(cleaned);
-      }
     } catch {
       setErrorMessage(
         isEn
@@ -376,12 +310,6 @@ export default function TransactionChecker({
     setErrorMessage(null);
     setActiveFilter("ALL");
     setSelectedOrderId(recentOrders[0]?.id ?? null);
-  }
-
-  function handleQuickInvoice(invoiceNumber: string) {
-    setSearchMode("invoice");
-    setQueryInput(invoiceNumber);
-    executeLookup(invoiceNumber, "invoice");
   }
 
   async function handlePasteClipboard() {
@@ -417,11 +345,6 @@ export default function TransactionChecker({
     router.refresh();
     setTimeout(() => setIsRefreshing(false), 750);
   }
-
-  const quickChips =
-    recentSearches.length > 0
-      ? recentSearches
-      : recentOrders.slice(0, 2).map((order) => order.invoiceNumber);
 
   const activeServiceFee = activeOrder
     ? Math.max(
@@ -544,39 +467,9 @@ export default function TransactionChecker({
             </button>
           </div>
 
-          <div className="mt-3.5 flex flex-col gap-3 px-1 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-[11px] leading-relaxed italic text-ink-muted/85">
-              {activeModeMeta.helper}
-            </p>
-
-            {quickChips.length > 0 && (
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted">
-                  <History className="h-3.5 w-3.5" />
-                  <span>
-                    {recentSearches.length > 0
-                      ? isEn
-                        ? "Recent searches"
-                        : "Terakhir dicari"
-                      : isEn
-                        ? "Quick try"
-                        : "Coba cepat"}
-                  </span>
-                </span>
-
-                {quickChips.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => handleQuickInvoice(chip)}
-                    className="rounded-lg border border-border-subtle bg-[#161D2A] px-2.5 py-1 font-mono text-[11px] font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-accent"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <p className="mt-3 px-1 text-[11px] leading-relaxed italic text-ink-muted/85">
+            {activeModeMeta.helper}
+          </p>
 
           {errorMessage && (
             <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-300">
