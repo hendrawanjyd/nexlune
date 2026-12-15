@@ -25,7 +25,7 @@ const CATALOG_ORDER = [
   "valorant",
   "call-of-duty-mobile",
   "delta-force",
-  "apex-legends",
+  "blood-strike",
   "efootball",
   "fc-mobile",
 ];

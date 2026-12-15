@@ -495,6 +495,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                               "brawl-stars",
                               "monopoly-go",
                               "valorant",
+                              "blood-strike",
                             ].includes(game.slug);
 
                           return (

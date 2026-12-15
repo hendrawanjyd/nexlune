@@ -1095,19 +1095,99 @@ async function main() {
       ],
     },
     {
-      slug: "apex-legends",
-      name: "Apex Legends",
-      publisher: "Electronic Arts",
+      slug: "blood-strike",
+      name: "Blood Strike",
+      publisher: "NetEase Games",
       category: "FPS",
-      imageUrl: "/images/games/apex.webp",
+      imageUrl: "/images/games/blood_strike.webp",
       bannerUrl: "/images/banner_2.jpg",
       needsZoneId: false,
       isPopular: false,
       products: [
-        { name: "1000 Apex Coins", amount: 1000, price: 145000, badge: "POPULER" },
-        { name: "2150 Apex Coins", amount: 2150, price: 289000 },
-        { name: "4350 Apex Coins", amount: 4350, price: 565000, badge: "HEMAT" },
-        { name: "6700 Apex Coins", amount: 6700, price: 845000 },
+        {
+          name: "50+6 Golds",
+          amount: 56,
+          price: 7429,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "100+5 Golds",
+          amount: 105,
+          price: 13677,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "300+20 Golds",
+          amount: 320,
+          price: 41123,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "500+40 Golds",
+          amount: 540,
+          price: 68531,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "600+45 Golds",
+          amount: 645,
+          price: 82208,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "800+60 Golds",
+          amount: 860,
+          price: 109655,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "1000+100 Golds",
+          amount: 1100,
+          price: 137048,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "1200+110 Golds",
+          amount: 1310,
+          price: 164401,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "1500+140 Golds",
+          amount: 1640,
+          price: 205580,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "2000+260 Golds",
+          amount: 2260,
+          price: 276192,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "2500+300 Golds",
+          amount: 2800,
+          price: 344725,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "3000+360 Golds",
+          amount: 3360,
+          price: 413241,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "4000+520 Golds",
+          amount: 4520,
+          price: 552386,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
+        {
+          name: "5000+800 Golds",
+          amount: 5800,
+          price: 687751,
+          imageUrl: "/images/items/blood-strike/gold.webp",
+        },
       ],
     },
     {
@@ -1190,6 +1270,25 @@ async function main() {
         name: { notIn: targetNames },
         orders: { none: {} },
       },
+    });
+  }
+
+  const targetGameSlugs = gamesData.map((g) => g.slug);
+  const obsoleteGames = await prisma.game.findMany({
+    where: {
+      slug: { notIn: targetGameSlugs },
+      orders: { none: {} },
+    },
+    select: { id: true },
+  });
+
+  if (obsoleteGames.length > 0) {
+    const obsoleteIds = obsoleteGames.map((g) => g.id);
+    await prisma.product.deleteMany({
+      where: { gameId: { in: obsoleteIds } },
+    });
+    await prisma.game.deleteMany({
+      where: { id: { in: obsoleteIds } },
     });
   }
 
