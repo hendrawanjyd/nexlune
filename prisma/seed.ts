@@ -1101,7 +1101,7 @@ async function main() {
       category: "FPS",
       imageUrl: "/images/games/blood_strike.webp",
       bannerUrl: "/images/banner_2.jpg",
-      needsZoneId: false,
+      needsZoneId: true,
       isPopular: false,
       products: [
         {

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
   BadgeCheck,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Headset,
   Loader2,
   Mail,
@@ -19,6 +21,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useRegion } from "@/components/RegionContext";
+import {
+  getGameAccountConfig,
+  validateGameAccount,
+} from "@/lib/game-account-config";
 
 type ProductItem = {
   id: string;
@@ -125,7 +131,6 @@ const CATEGORY_ORDER = [
   "Tokens",
   "Robux",
 ];
-const GENSHIN_SERVERS = ["Asia", "America", "Europe", "TW, HK, MO"];
 const MYR_RATE = 3600;
 
 function formatPrice(idrValue: number, currency: "IDR" | "MYR") {
@@ -164,8 +169,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   const { language, currency } = useRegion();
   const router = useRouter();
   const isEn = language === "EN";
-  const isGenshin = game.slug === "genshin-impact";
-
+  const accountConfig = getGameAccountConfig(game.slug);
+  const needsSecondary = accountConfig.secondaryType !== "none" || game.needsZoneId;
   const productGroups = groupProducts(game.products);
   const hasMultipleCategories = productGroups.length > 1;
   const [activeCategory, setActiveCategory] = useState<string>(
@@ -177,7 +182,11 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   const defaultProduct = productGroups[0]?.items[0] ?? null;
 
   const [userId, setUserId] = useState("");
-  const [zoneId, setZoneId] = useState(isGenshin ? "Asia" : "");
+  const [zoneId, setZoneId] = useState(
+    accountConfig.secondaryType === "select"
+      ? (accountConfig.serverOptions?.[0] ?? "")
+      : ""
+  );
   const [nickname, setNickname] = useState<string | null>(null);
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [isCheckingNick, setIsCheckingNick] = useState(false);
@@ -205,23 +214,56 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   const adminFee = selectedPayment?.fee ?? 0;
   const grandTotal = Math.max(subtotal - discount, 0) + adminFee;
 
+  useEffect(() => {
+    const check = validateGameAccount(game.slug, userId, zoneId, isEn);
+    if (!check.valid) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsCheckingNick(true);
+      setNicknameError(null);
+      try {
+        const res = await fetch("/api/check-nickname", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gameSlug: game.slug,
+            userId: check.normalizedUserId,
+            zoneId: check.normalizedZoneId,
+            lang: language,
+          }),
+          signal: controller.signal,
+        });
+        const json = await res.json();
+        if (json.success && json.data?.nickname) {
+          setNickname(json.data.nickname);
+        }
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setNickname(null);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsCheckingNick(false);
+        }
+      }
+    }, 850);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [game.slug, userId, zoneId, isEn, language]);
+
   async function handleCheckNickname() {
     setNicknameError(null);
     setNickname(null);
     setCheckoutNotice(null);
 
-    if (userId.trim().length < 4) {
+    const check = validateGameAccount(game.slug, userId, zoneId, isEn);
+    if (!check.valid) {
       setNicknameError(
-        isEn ? "User ID must be at least 4 characters" : "User ID minimal 4 karakter"
-      );
-      return;
-    }
-
-    if (game.needsZoneId && zoneId.trim().length < 2) {
-      setNicknameError(
-        isEn
-          ? `Server / Zone ID is required for ${game.name}`
-          : `Zone / Server ID wajib diisi untuk ${game.name}`
+        check.error || (isEn ? "Invalid account format" : "Format akun tidak valid")
       );
       return;
     }
@@ -233,8 +275,9 @@ export default function TopupForm({ game }: { game: GameDetail }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           gameSlug: game.slug,
-          userId: userId.trim(),
-          zoneId: zoneId.trim(),
+          userId: check.normalizedUserId,
+          zoneId: check.normalizedZoneId,
+          lang: language,
         }),
       });
       const json = await res.json();
@@ -317,21 +360,15 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   }
 
   async function handleCheckout() {
-    if (!userId.trim()) {
+    const accountCheck = validateGameAccount(game.slug, userId, zoneId, isEn);
+    if (!accountCheck.valid) {
       setCheckoutNotice({
         type: "error",
-        message: isEn
-          ? "Please enter your game User ID first"
-          : "Lengkapi User ID akun game kamu terlebih dahulu",
-      });
-      return;
-    }
-    if (game.needsZoneId && !zoneId.trim()) {
-      setCheckoutNotice({
-        type: "error",
-        message: isEn
-          ? "Please complete your Zone / Server ID first"
-          : "Lengkapi Zone / Server ID akun game kamu terlebih dahulu",
+        message:
+          accountCheck.error ||
+          (isEn
+            ? "Please complete your game account information first"
+            : "Lengkapi informasi akun game kamu terlebih dahulu"),
       });
       return;
     }
@@ -373,8 +410,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
         body: JSON.stringify({
           gameSlug: game.slug,
           productId: selectedProduct.id,
-          userId: userId.trim(),
-          zoneId: zoneId.trim(),
+          userId: accountCheck.normalizedUserId,
+          zoneId: accountCheck.normalizedZoneId,
           nickname,
           paymentMethod: selectedPayment.id,
           email: email.trim(),
@@ -581,7 +618,6 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                                   : "border-border-subtle hover:-translate-y-0.5 hover:border-accent/60"
                               }`}
                             >
-
                               {isSelected && (
                                 <CheckCircle2 className="absolute right-2 top-2 z-10 h-3.5 w-3.5 text-accent" />
                               )}
@@ -874,7 +910,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
                     <span className="mr-1 text-rose-400">*</span>
-                    {isGenshin ? "UID" : "User ID"}
+                    {accountConfig.primaryLabel}
                   </label>
                   <input
                     type="text"
@@ -883,40 +919,47 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                       setUserId(e.target.value);
                       setNickname(null);
                       setNicknameError(null);
+                      setCheckoutNotice(null);
                     }}
                     placeholder={
-                      isEn ? "Enter your game UID" : "Silakan masukkan User ID"
+                      isEn
+                        ? accountConfig.primaryPlaceholderEn
+                        : accountConfig.primaryPlaceholderId
                     }
                     className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                   />
                 </div>
 
-                {game.needsZoneId && (
+                {needsSecondary && (
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
                       <span className="mr-1 text-rose-400">*</span>
-                      {isGenshin ? "Server" : "Zone ID"}
+                      {accountConfig.secondaryLabel ?? "Zone ID"}
                     </label>
-                    {isGenshin ? (
-                      <select
-                        value={zoneId}
-                        onChange={(e) => {
-                          setZoneId(e.target.value);
-                          setNickname(null);
-                          setNicknameError(null);
-                        }}
-                        className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
-                      >
-                        {GENSHIN_SERVERS.map((server) => (
-                          <option
-                            key={server}
-                            value={server}
-                            className="bg-[#1C212B] text-ink"
-                          >
-                            {server}
-                          </option>
-                        ))}
-                      </select>
+                    {accountConfig.secondaryType === "select" ? (
+                      <div className="group relative">
+                        <select
+                          value={zoneId}
+                          onChange={(e) => {
+                            setZoneId(e.target.value);
+                            setNickname(null);
+                            setNicknameError(null);
+                            setCheckoutNotice(null);
+                          }}
+                          className="w-full cursor-pointer appearance-none rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-4 pr-10 text-sm text-ink transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
+                        >
+                          {(accountConfig.serverOptions ?? []).map((server) => (
+                            <option
+                              key={server}
+                              value={server}
+                              className="bg-[#1C212B] text-ink"
+                            >
+                              {server}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
+                      </div>
                     ) : (
                       <input
                         type="text"
@@ -925,15 +968,24 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                           setZoneId(e.target.value);
                           setNickname(null);
                           setNicknameError(null);
+                          setCheckoutNotice(null);
                         }}
                         placeholder={
-                          isEn ? "Enter Zone ID (e.g. 2045)" : "Silakan masukkan Zone ID"
+                          isEn
+                            ? (accountConfig.secondaryPlaceholderEn ??
+                              "Enter Zone ID...")
+                            : (accountConfig.secondaryPlaceholderId ??
+                              "Masukkan Zone ID kamu...")
                         }
                         className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
                       />
                     )}
                   </div>
                 )}
+
+                <p className="px-1 text-[11px] leading-relaxed italic text-ink-muted/85">
+                  {isEn ? accountConfig.helperEn : accountConfig.helperId}
+                </p>
 
                 <button
                   type="button"
@@ -958,15 +1010,25 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                 </button>
 
                 {nickname && (
-                  <div className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-400">
-                    <BadgeCheck className="h-4 w-4 shrink-0" />
-                    <span>{isEn ? "Found:" : "Nickname:"}</span>
-                    <span className="truncate font-extrabold text-ink">{nickname}</span>
+                  <div className="space-y-1.5 pt-1">
+                    <p className="text-xs font-bold text-emerald-400">
+                      {isEn ? "Welcome" : "Selamat Datang"}
+                    </p>
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/15 py-1.5 pl-2 pr-3.5">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-canvas">
+                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                      </span>
+                      <span className="truncate text-xs font-extrabold text-emerald-300">
+                        {nickname}
+                      </span>
+                    </div>
                   </div>
                 )}
 
                 {nicknameError && (
-                  <p className="text-xs font-medium text-rose-400">{nicknameError}</p>
+                  <p className="text-xs font-medium text-rose-400">
+                    {nicknameError}
+                  </p>
                 )}
               </div>
             </section>
@@ -1008,7 +1070,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                   </span>
                   <span className="text-right font-semibold text-ink">
                     {userId.trim()
-                      ? game.needsZoneId && zoneId.trim()
+                      ? needsSecondary && zoneId.trim()
                         ? `${userId.trim()} (${zoneId.trim()})`
                         : userId.trim()
                       : isEn
