@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -161,6 +162,7 @@ function groupProducts(products: ProductItem[]) {
 
 export default function TopupForm({ game }: { game: GameDetail }) {
   const { language, currency } = useRegion();
+  const router = useRouter();
   const isEn = language === "EN";
   const isGenshin = game.slug === "genshin-impact";
 
@@ -197,6 +199,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
     null
   );
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const subtotal = selectedProduct?.price ?? 0;
   const discount = appliedPromo?.discount ?? 0;
   const adminFee = selectedPayment?.fee ?? 0;
@@ -313,7 +316,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
     setPromoError(null);
   }
 
-  function handleCheckout() {
+  async function handleCheckout() {
     if (!userId.trim()) {
       setCheckoutNotice({
         type: "error",
@@ -360,12 +363,80 @@ export default function TopupForm({ game }: { game: GameDetail }) {
       return;
     }
 
-    setCheckoutNotice({
-      type: "info",
-      message: isEn
-        ? `Order for ${selectedProduct.name} via ${selectedPayment.name} (${formatPrice(grandTotal, currency)}) is ready. Next step: connect directly to Midtrans Sandbox checkout.`
-        : `Pesanan ${selectedProduct.name} via ${selectedPayment.name} (${formatPrice(grandTotal, currency)}) siap diproses. Langkah berikutnya langsung kita sambungkan ke Midtrans Sandbox.`,
-    });
+    setCheckoutNotice(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gameSlug: game.slug,
+          productId: selectedProduct.id,
+          userId: userId.trim(),
+          zoneId: zoneId.trim(),
+          nickname,
+          paymentMethod: selectedPayment.id,
+          email: email.trim(),
+          promoCode: appliedPromo?.code ?? null,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setCheckoutNotice({
+          type: "error",
+          message:
+            json.message ||
+            (isEn
+              ? "Failed to create payment session"
+              : "Gagal membuat sesi pembayaran"),
+        });
+        return;
+      }
+
+      const { invoiceNumber, snapToken, snapRedirectUrl } = json.data as {
+        invoiceNumber: string;
+        snapToken: string;
+        snapRedirectUrl: string | null;
+      };
+
+      const snapWindow = window as Window & {
+        snap?: {
+          pay: (
+            token: string,
+            options?: {
+              onSuccess?: () => void;
+              onPending?: () => void;
+              onError?: () => void;
+              onClose?: () => void;
+            }
+          ) => void;
+        };
+      };
+
+      if (snapWindow.snap && snapToken) {
+        snapWindow.snap.pay(snapToken, {
+          onSuccess: () => router.push(`/invoice/${invoiceNumber}`),
+          onPending: () => router.push(`/invoice/${invoiceNumber}`),
+          onError: () => router.push(`/invoice/${invoiceNumber}`),
+          onClose: () => router.push(`/invoice/${invoiceNumber}`),
+        });
+      } else if (snapRedirectUrl) {
+        window.location.href = snapRedirectUrl;
+      } else {
+        router.push(`/invoice/${invoiceNumber}`);
+      }
+    } catch {
+      setCheckoutNotice({
+        type: "error",
+        message: isEn
+          ? "Network error while processing payment"
+          : "Terjadi kesalahan koneksi saat memproses pembayaran",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -1032,10 +1103,23 @@ export default function TopupForm({ game }: { game: GameDetail }) {
               <button
                 type="button"
                 onClick={handleCheckout}
-                className="btn-sheen flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-sm font-extrabold text-canvas shadow-[0_0_25px_-5px_rgba(56,189,248,0.65)] transition-all duration-200 hover:bg-accent-soft active:scale-[0.98]"
+                disabled={isSubmitting}
+                className="btn-sheen flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-sm font-extrabold text-canvas shadow-[0_0_25px_-5px_rgba(56,189,248,0.65)] transition-all duration-200 hover:bg-accent-soft active:scale-[0.98] disabled:opacity-60"
               >
-                <Sparkles className="h-4 w-4" />
-                <span>{isEn ? "Pay Now" : "Bayar Sekarang"}</span>
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                <span>
+                  {isSubmitting
+                    ? isEn
+                      ? "Processing..."
+                      : "Memproses..."
+                    : isEn
+                      ? "Pay Now"
+                      : "Bayar Sekarang"}
+                </span>
               </button>
 
               <div className="mt-4 flex items-center justify-center gap-2 text-xs text-ink-muted">
