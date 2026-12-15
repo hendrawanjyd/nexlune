@@ -104,7 +104,7 @@ export default function Navbar() {
     { label: "Topup", href: "/", icon: Gamepad2 },
     {
       label: language === "EN" ? "Check Transaction" : "Cek Transaksi",
-      href: "/invoice",
+      href: "/cek-transaksi",
       icon: ReceiptText,
     },
     { label: "Promo", href: "/promo", icon: TicketPercent },
@@ -294,7 +294,10 @@ export default function Navbar() {
                 const isActive =
                   item.href === "/"
                     ? pathname === "/" || pathname.startsWith("/topup")
-                    : pathname.startsWith(item.href);
+                    : item.href === "/cek-transaksi"
+                      ? pathname.startsWith("/cek-transaksi") ||
+                        pathname.startsWith("/invoice")
+                      : pathname.startsWith(item.href);
 
                 return (
                   <Link
