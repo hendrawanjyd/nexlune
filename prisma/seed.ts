@@ -61,7 +61,7 @@ async function main() {
       publisher: "Garena",
       category: "Battle Royale",
       imageUrl: "/images/games/free_fire.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: false,
       isPopular: true,
       products: [
@@ -136,7 +136,7 @@ async function main() {
       publisher: "HoYoverse",
       category: "RPG",
       imageUrl: "/images/games/genshin_impact.webp",
-      bannerUrl: "/images/banner_3.jpg",
+      bannerUrl: "/images/banner_3.webp",
       needsZoneId: true,
       isPopular: true,
       products: [
@@ -240,7 +240,7 @@ async function main() {
       publisher: "Level Infinite",
       category: "MOBA",
       imageUrl: "/images/games/honor_of_kings.webp",
-      bannerUrl: "/images/banner_2.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: false,
       isPopular: true,
       products: [
@@ -315,7 +315,7 @@ async function main() {
       publisher: "Moonton",
       category: "MOBA",
       imageUrl: "/images/games/mobile_legends.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_1.webp",
       needsZoneId: true,
       isPopular: true,
       products: [
@@ -397,7 +397,7 @@ async function main() {
       publisher: "Tencent Games",
       category: "Battle Royale",
       imageUrl: "/images/games/pubg_mobile.webp",
-      bannerUrl: "/images/banner_3.jpg",
+      bannerUrl: "/images/banner_3.webp",
       needsZoneId: false,
       isPopular: true,
       products: [
@@ -451,7 +451,7 @@ async function main() {
       publisher: "Roblox Corporation",
       category: "Sandbox",
       imageUrl: "/images/games/roblox.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_1.webp",
       needsZoneId: false,
       isPopular: true,
       products: [
@@ -512,7 +512,7 @@ async function main() {
       publisher: "Supercell",
       category: "Strategy",
       imageUrl: "/images/games/clash_of_clans.webp",
-      bannerUrl: "/images/banner_2.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -560,7 +560,7 @@ async function main() {
       publisher: "Supercell",
       category: "Strategy",
       imageUrl: "/images/games/clash_royale.webp",
-      bannerUrl: "/images/banner_2.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -608,7 +608,7 @@ async function main() {
       publisher: "Supercell",
       category: "Casual",
       imageUrl: "/images/games/hay_day.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_1.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -704,7 +704,7 @@ async function main() {
       publisher: "Supercell",
       category: "Action",
       imageUrl: "/images/games/brawl_stars.webp",
-      bannerUrl: "/images/banner_3.jpg",
+      bannerUrl: "/images/banner_3.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -752,7 +752,7 @@ async function main() {
       publisher: "XD Entertainment",
       category: "Battle Royale",
       imageUrl: "/images/games/sausage_man.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_1.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -812,7 +812,7 @@ async function main() {
       publisher: "Scopely",
       category: "Casual",
       imageUrl: "/images/games/monopoly_go.webp",
-      bannerUrl: "/images/banner_2.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -866,7 +866,7 @@ async function main() {
       publisher: "Riot Games",
       category: "FPS",
       imageUrl: "/images/games/valorant.webp",
-      bannerUrl: "/images/banner_2.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -950,7 +950,7 @@ async function main() {
       publisher: "Garena",
       category: "FPS",
       imageUrl: "/images/games/call_of_duty.webp",
-      bannerUrl: "/images/banner_3.jpg",
+      bannerUrl: "/images/banner_3.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -1034,7 +1034,7 @@ async function main() {
       publisher: "Garena",
       category: "FPS",
       imageUrl: "/images/games/delta_force.webp",
-      bannerUrl: "/images/banner_3.jpg",
+      bannerUrl: "/images/banner_3.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -1100,7 +1100,7 @@ async function main() {
       publisher: "NetEase Games",
       category: "FPS",
       imageUrl: "/images/games/blood_strike.webp",
-      bannerUrl: "/images/banner_2.jpg",
+      bannerUrl: "/images/banner_2.webp",
       needsZoneId: true,
       isPopular: false,
       products: [
@@ -1196,7 +1196,7 @@ async function main() {
       publisher: "Konami",
       category: "Sports",
       imageUrl: "/images/games/efootball.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_1.webp",
       needsZoneId: false,
       isPopular: false,
       products: [
@@ -1271,7 +1271,7 @@ async function main() {
       publisher: "EA Sports",
       category: "Sports",
       imageUrl: "/images/games/fc_mobile.webp",
-      bannerUrl: "/images/banner_1.jpg",
+      bannerUrl: "/images/banner_1.webp",
       needsZoneId: false,
       isPopular: false,
       products: [

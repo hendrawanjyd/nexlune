@@ -6,37 +6,59 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const BANNERS = [
   {
-    src: "/images/banner_1.jpg",
-    alt: "Top Up Kilat 24 Jam Nonstop di Nexlune",
+    src: "/images/banner_1.webp",
+    alt: "Top Up Terkece Mobile Legends di Nexlune",
   },
   {
-    src: "/images/banner_2.jpg",
-    alt: "Diskon 10 Persen dengan Kode Promo NEXLUNE10",
+    src: "/images/banner_2.webp",
+    alt: "Promo Free Fire Winterlands 2026 Lebih Hemat di Nexlune",
   },
   {
-    src: "/images/banner_3.jpg",
-    alt: "Top Up Game Aman dan Termurah",
+    src: "/images/banner_3.webp",
+    alt: "Taklukkan Erangel Subzero PUBG Mobile di Nexlune",
+  },
+  {
+    src: "/images/banner_4.webp",
+    alt: "Top Up Robux Roblox Cepat dan Aman di Nexlune",
   },
 ];
 
 export default function HeroCarousel() {
   const [current, setCurrent] = useState(0);
   const touchStartX = useRef<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    timerRef.current = setInterval(() => {
       setCurrent((prev) => (prev + 1) % BANNERS.length);
     }, 5000);
-    return () => clearInterval(interval);
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, []);
 
-  const prevSlide = () => {
-    setCurrent((prev) => (prev - 1 + BANNERS.length) % BANNERS.length);
-  };
+  function resetAutoSlide() {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setCurrent((prev) => (prev + 1) % BANNERS.length);
+    }, 5000);
+  }
 
-  const nextSlide = () => {
+  function prevSlide() {
+    setCurrent((prev) => (prev - 1 + BANNERS.length) % BANNERS.length);
+    resetAutoSlide();
+  }
+
+  function nextSlide() {
     setCurrent((prev) => (prev + 1) % BANNERS.length);
-  };
+    resetAutoSlide();
+  }
+
+  function goToSlide(index: number) {
+    setCurrent(index);
+    resetAutoSlide();
+  }
 
   function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
     touchStartX.current = event.touches[0].clientX;
@@ -58,7 +80,7 @@ export default function HeroCarousel() {
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-white/5 transition-colors duration-300 hover:border-accent/40 sm:rounded-2xl"
+        className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-white/5 sm:rounded-2xl"
       >
         <div
           className="flex transition-transform duration-500 ease-out"
@@ -106,7 +128,7 @@ export default function HeroCarousel() {
             <button
               key={banner.src}
               type="button"
-              onClick={() => setCurrent(idx)}
+              onClick={() => goToSlide(idx)}
               aria-label={`Slide ${idx + 1}`}
               className={`h-1.5 rounded-full transition-all duration-300 sm:h-2 ${
                 current === idx
