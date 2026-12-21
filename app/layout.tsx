@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import BackgroundPattern from "@/components/BackgroundPattern";
+import AppShell from "@/components/AppShell";
 import { RegionProvider } from "@/components/RegionContext";
 import "./globals.css";
 
@@ -32,10 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           strategy="afterInteractive"
         />
         <RegionProvider>
-          <BackgroundPattern />
-          <Navbar />
-          <main className="relative z-10 flex-1">{children}</main>
-          <Footer />
+          <AppShell>{children}</AppShell>
         </RegionProvider>
       </body>
     </html>

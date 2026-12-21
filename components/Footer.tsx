@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Clock, Mail, ShieldCheck, Zap } from "lucide-react";
@@ -92,6 +93,10 @@ function FacebookIcon() {
 
 export default function Footer() {
   const { language } = useRegion();
+  const pathname = usePathname();
+    if (pathname === "/login" || pathname === "/register") {
+      return null;
+    }
   const isEn = language === "EN";
   const footerLinks = [
     { label: "Topup", href: "/" },

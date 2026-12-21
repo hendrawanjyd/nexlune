@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Check,
   Gamepad2,
   LogIn,
+  LogOut,
   ReceiptText,
   Search,
+  User,
   X,
 } from "lucide-react";
 import {
@@ -24,6 +26,13 @@ type SearchGame = {
   name: string;
   publisher: string;
   imageUrl: string;
+};
+
+type AuthUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "MEMBER" | "ADMIN";
 };
 
 function IndonesiaFlag({ className = "h-5 w-5" }: { className?: string }) {
@@ -90,7 +99,9 @@ const LANGUAGES: { code: LanguageCode; label: string }[] = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { region, language, currency, setRegion, setLanguage } = useRegion();
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchGame[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -98,7 +109,7 @@ export default function Navbar() {
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-    const navItems = [
+  const navItems = [
     { label: "Topup", href: "/", icon: Gamepad2 },
     {
       label: language === "EN" ? "Check Transaction" : "Cek Transaksi",
@@ -160,6 +171,29 @@ export default function Navbar() {
     };
   }, [query]);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json.success) {
+          setCurrentUser(json.data);
+        }
+      })
+      .catch(() => {
+        if (active) setCurrentUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setCurrentUser(null);
+    router.refresh();
+  }
+
   function handleQueryChange(value: string) {
     setQuery(value);
     if (!value.trim()) {
@@ -167,6 +201,10 @@ export default function Navbar() {
       setIsOpen(false);
       setIsLoading(false);
     }
+  }
+
+  if (pathname === "/login" || pathname === "/register") {
+    return null;
   }
 
   return (
@@ -318,13 +356,33 @@ export default function Navbar() {
               })}
             </div>
 
-            <Link
-              href="/login"
-              className="btn-sheen group flex shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 hover:text-accent hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)] active:scale-95 sm:gap-2 sm:px-4 sm:text-sm"
-            >
-              <LogIn className="h-3.5 w-3.5 text-accent transition-transform duration-200 group-hover:translate-x-0.5 sm:h-4 sm:w-4" />
-              <span>{language === "EN" ? "Sign In" : "Masuk"}</span>
-            </Link>
+            {currentUser ? (
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/12 px-3 py-1.5 text-xs font-bold text-accent sm:px-3.5 sm:text-sm">
+                  <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span className="max-w-[110px] truncate sm:max-w-[150px]">
+                    {currentUser.name}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title={language === "EN" ? "Sign Out" : "Keluar"}
+                  aria-label={language === "EN" ? "Sign Out" : "Keluar"}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted transition-colors hover:border-rose-500/45 hover:bg-rose-500/12 hover:text-rose-400 active:scale-95 sm:h-9 sm:w-9"
+                >
+                  <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="btn-sheen group flex shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 hover:text-accent hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)] active:scale-95 sm:gap-2 sm:px-4 sm:text-sm"
+              >
+                <LogIn className="h-3.5 w-3.5 text-accent transition-transform duration-200 group-hover:translate-x-0.5 sm:h-4 sm:w-4" />
+                <span>{language === "EN" ? "Sign In" : "Masuk"}</span>
+              </Link>
+            )}
           </nav>
         </div>
       </header>
