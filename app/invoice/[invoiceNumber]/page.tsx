@@ -86,7 +86,6 @@ async function syncPendingOrder(invoiceNumber: string, orderId: string) {
       include: {
         game: true,
         product: true,
-        promoCode: true,
       },
     });
   } catch {
@@ -106,7 +105,6 @@ export default async function InvoicePage({
     include: {
       game: true,
       product: true,
-      promoCode: true,
     },
   });
 
@@ -121,11 +119,7 @@ export default async function InvoicePage({
     }
   }
 
-  const serviceFee = Math.max(
-    order.totalAmount - Math.max(order.amount - order.discount, 0),
-    0
-  );
-
+  const serviceFee = Math.max(order.totalAmount - order.amount, 0); 
   const isSuccess = order.status === "SUCCESS";
   const isPending = order.status === "PENDING" || order.status === "PROCESSING";
   const statusLabel = isSuccess
@@ -330,15 +324,6 @@ export default async function InvoicePage({
                 {serviceFee === 0 ? "Gratis" : formatRupiah(serviceFee)}
               </span>
             </div>
-
-            {order.discount > 0 && (
-              <div className="flex items-center justify-between text-emerald-400">
-                <span>
-                  Diskon Promo {order.promoCode ? `(${order.promoCode.code})` : ""}
-                </span>
-                <span className="font-bold">-{formatRupiah(order.discount)}</span>
-              </div>
-            )}
 
             <div className="flex items-center justify-between border-t border-border-subtle pt-3">
               <span className="font-bold text-ink">Total Pembayaran</span>

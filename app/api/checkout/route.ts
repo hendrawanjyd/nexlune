@@ -47,9 +47,6 @@ export async function POST(request: Request) {
     const nickname = body.nickname ? String(body.nickname).trim() : null;
     const paymentMethod = String(body.paymentMethod ?? "").trim();
     const email = String(body.email ?? "").trim();
-    const promoCodeInput = body.promoCode
-      ? String(body.promoCode).trim().toUpperCase()
-      : null;
 
     if (!gameSlug || !productId || !userId || !paymentMethod || !email) {
       return NextResponse.json(
@@ -98,40 +95,8 @@ export async function POST(request: Request) {
       );
     }
 
-    let discount = 0;
-    let promoCodeId: string | null = null;
-
-    if (promoCodeInput) {
-      const promo = await prisma.promoCode.findUnique({
-        where: { code: promoCodeInput },
-      });
-
-      const now = new Date();
-      const isPromoValid =
-        promo &&
-        promo.isActive &&
-        promo.usedCount < promo.quota &&
-        (!promo.expiresAt || promo.expiresAt > now) &&
-        product.price >= promo.minPurchase;
-
-      if (isPromoValid && promo) {
-        if (promo.discountType === "PERCENT") {
-          const rawDiscount = Math.floor(
-            (product.price * promo.discountValue) / 100
-          );
-          discount = promo.maxDiscount
-            ? Math.min(rawDiscount, promo.maxDiscount)
-            : rawDiscount;
-        } else {
-          discount = promo.discountValue;
-        }
-        discount = Math.min(discount, product.price);
-        promoCodeId = promo.id;
-      }
-    }
-
     const adminFee = PAYMENT_FEES[paymentMethod] ?? 0;
-    const totalAmount = Math.max(product.price - discount, 0) + adminFee;
+    const totalAmount = product.price + adminFee;
 
     if (totalAmount < 1) {
       return NextResponse.json(
@@ -162,15 +127,6 @@ export async function POST(request: Request) {
         price: adminFee,
         quantity: 1,
         name: "Biaya Layanan",
-      });
-    }
-
-    if (discount > 0) {
-      itemDetails.push({
-        id: "PROMO_DISCOUNT",
-        price: -discount,
-        quantity: 1,
-        name: `Diskon ${promoCodeInput ?? "Promo"}`.slice(0, 50),
       });
     }
 
@@ -231,27 +187,18 @@ export async function POST(request: Request) {
         invoiceNumber,
         gameId: game.id,
         productId: product.id,
-        promoCodeId,
         gameUserId: userId,
         gameZoneId: zoneId || null,
         gameNickname: nickname,
         customerEmail: email,
         paymentMethod,
         amount: product.price,
-        discount,
         totalAmount,
         status: "PENDING",
         snapToken: midtransData.token,
         snapRedirectUrl: midtransData.redirect_url ?? null,
       },
     });
-
-    if (promoCodeId) {
-      await prisma.promoCode.update({
-        where: { id: promoCodeId },
-        data: { usedCount: { increment: 1 } },
-      });
-    }
 
     return NextResponse.json({
       success: true,

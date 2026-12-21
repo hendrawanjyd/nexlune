@@ -10,8 +10,6 @@ import {
   LogIn,
   ReceiptText,
   Search,
-  TicketPercent,
-  Trophy,
   X,
 } from "lucide-react";
 import {
@@ -100,15 +98,13 @@ export default function Navbar() {
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const navItems = [
+    const navItems = [
     { label: "Topup", href: "/", icon: Gamepad2 },
     {
       label: language === "EN" ? "Check Transaction" : "Cek Transaksi",
       href: "/cek-transaksi",
       icon: ReceiptText,
     },
-    { label: "Promo", href: "/promo", icon: TicketPercent },
-    { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   ];
 
   useEffect(() => {

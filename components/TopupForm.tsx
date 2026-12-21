@@ -15,9 +15,7 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
-  Tag,
   UserCheck,
-  X,
   Zap,
 } from "lucide-react";
 import { useRegion } from "@/components/RegionContext";
@@ -47,13 +45,6 @@ type GameDetail = {
   bannerUrl: string;
   needsZoneId: boolean;
   products: ProductItem[];
-};
-
-type AppliedPromo = {
-  promoId: string;
-  code: string;
-  discount: number;
-  totalAmount: number;
 };
 
 type PaymentMethod = {
@@ -198,11 +189,6 @@ export default function TopupForm({ game }: { game: GameDetail }) {
     null
   );
 
-  const [promoInput, setPromoInput] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
-  const [promoError, setPromoError] = useState<string | null>(null);
-  const [isCheckingPromo, setIsCheckingPromo] = useState(false);
-
   const [email, setEmail] = useState("");
   const [checkoutNotice, setCheckoutNotice] = useState<CheckoutNotice | null>(
     null
@@ -210,9 +196,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const subtotal = selectedProduct?.price ?? 0;
-  const discount = appliedPromo?.discount ?? 0;
   const adminFee = selectedPayment?.fee ?? 0;
-  const grandTotal = Math.max(subtotal - discount, 0) + adminFee;
+  const grandTotal = subtotal + adminFee;
 
   useEffect(() => {
     const check = validateGameAccount(game.slug, userId, zoneId, isEn);
@@ -301,62 +286,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
 
   function handleSelectProduct(product: ProductItem) {
     setSelectedProduct(product);
-    setAppliedPromo(null);
-    setPromoError(null);
     setCheckoutNotice(null);
-  }
-
-  async function handleApplyPromo() {
-    setPromoError(null);
-    setCheckoutNotice(null);
-
-    if (!selectedProduct) {
-      setPromoError(
-        isEn ? "Please select a top-up item first" : "Pilih nominal top up terlebih dahulu"
-      );
-      return;
-    }
-
-    if (!promoInput.trim()) {
-      setPromoError(
-        isEn ? "Please enter a promo code" : "Masukkan kode promo terlebih dahulu"
-      );
-      return;
-    }
-
-    setIsCheckingPromo(true);
-    try {
-      const res = await fetch("/api/promo/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: promoInput.trim(),
-          amount: selectedProduct.price,
-        }),
-      });
-      const json = await res.json();
-      if (!json.success) {
-        setAppliedPromo(null);
-        setPromoError(
-          json.message || (isEn ? "Invalid promo code" : "Kode promo tidak valid")
-        );
-        return;
-      }
-      setAppliedPromo(json.data);
-      setPromoInput(json.data.code);
-    } catch {
-      setPromoError(
-        isEn ? "Failed to validate promo code" : "Gagal memvalidasi kode promo"
-      );
-    } finally {
-      setIsCheckingPromo(false);
-    }
-  }
-
-  function handleRemovePromo() {
-    setAppliedPromo(null);
-    setPromoInput("");
-    setPromoError(null);
   }
 
   async function handleCheckout() {
@@ -415,7 +345,6 @@ export default function TopupForm({ game }: { game: GameDetail }) {
           nickname,
           paymentMethod: selectedPayment.id,
           email: email.trim(),
-          promoCode: appliedPromo?.code ?? null,
         }),
       });
 
@@ -811,91 +740,42 @@ export default function TopupForm({ game }: { game: GameDetail }) {
             <section className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
               <div className="mb-4 sm:mb-5">
                 <h2 className="text-base font-bold text-ink sm:text-lg">
-                  {isEn ? "Promo Code & Receipt Email" : "Kode Promo & Bukti Transaksi"}
+                  {isEn ? "Receipt Email" : "Bukti Transaksi"}
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
                   {isEn
-                    ? "Try active voucher codes like NEXLUNE10 or HEMAT5K"
-                    : "Gunakan kode voucher aktif seperti NEXLUNE10 atau HEMAT5K"}
+                    ? "Enter your email address to receive your payment receipt and track your order."
+                    : "Masukkan alamat email kamu untuk menerima bukti pembayaran dan melacak pesanan."}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                    {isEn ? "Promo Code (Optional)" : "Kode Promo (Opsional)"}
-                  </label>
-                  <div className="flex gap-2">
-                    <div className="group relative flex-1">
-                      <Tag className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
-                      <input
-                        type="text"
-                        value={promoInput}
-                        onChange={(e) => {
-                          setPromoInput(e.target.value.toUpperCase());
-                          setPromoError(null);
-                        }}
-                        placeholder={isEn ? "Enter promo code" : "Masukkan kode promo"}
-                        className="w-full rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-11 pr-4 text-sm font-semibold text-ink uppercase placeholder:font-normal placeholder:normal-case placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleApplyPromo}
-                      disabled={isCheckingPromo}
-                      className="btn-sheen shrink-0 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-canvas transition-all duration-200 hover:bg-accent-soft hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.6)] active:scale-95 disabled:opacity-60"
-                    >
-                      {isCheckingPromo ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : isEn ? (
-                        "Apply"
-                      ) : (
-                        "Pakai"
-                      )}
-                    </button>
-                  </div>
-
-                  {appliedPromo && (
-                    <div className="mt-2.5 flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
-                      <span className="font-semibold">
-                        {isEn
-                          ? `Promo ${appliedPromo.code} saved ${formatPrice(appliedPromo.discount, currency)}`
-                          : `Promo ${appliedPromo.code} hemat ${formatPrice(appliedPromo.discount, currency)}`}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleRemovePromo}
-                        aria-label="Hapus promo"
-                        className="rounded-md p-0.5 text-emerald-300 transition-colors hover:bg-emerald-500/20"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
-
-                  {promoError && (
-                    <p className="mt-2 text-xs font-medium text-rose-400">{promoError}</p>
-                  )}
+              <div>
+                <label
+                  htmlFor="receipt-email-input"
+                  className="mb-1.5 block text-xs font-semibold text-ink-muted"
+                >
+                  <span className="mr-1 text-rose-400">*</span>
+                  {isEn ? "Email Address" : "Alamat Email"}
+                </label>
+                <div className="group relative">
+                  <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
+                  <input
+                    id="receipt-email-input"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setCheckoutNotice(null);
+                    }}
+                    placeholder="nama@email.com"
+                    className="w-full rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-11 pr-4 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
+                  />
                 </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                    {isEn ? "Receipt Email" : "Email Bukti Transaksi"}
-                  </label>
-                  <div className="group relative">
-                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        setCheckoutNotice(null);
-                      }}
-                      placeholder="nama@email.com"
-                      className="w-full rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-11 pr-4 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
-                    />
-                  </div>
-                </div>
+                <p className="mt-2 px-1 text-[11px] leading-relaxed italic text-ink-muted/85">
+                  {isEn
+                    ? "Make sure your email is active so you can easily check transaction history anytime."
+                    : "Pastikan alamat email aktif agar riwayat pesanan bisa dilacak kapan saja di halaman Cek Transaksi."}
+                </p>
               </div>
             </section>
           </div>
@@ -1130,15 +1010,6 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                         : formatPrice(adminFee, currency)}
                   </span>
                 </div>
-
-                {discount > 0 && (
-                  <div className="flex items-center justify-between text-emerald-400">
-                    <span>{isEn ? "Promo Discount" : "Diskon Promo"}</span>
-                    <span className="font-bold">
-                      -{formatPrice(discount, currency)}
-                    </span>
-                  </div>
-                )}
 
                 <div className="flex items-center justify-between border-t border-border-subtle pt-3">
                   <span className="font-bold text-ink">

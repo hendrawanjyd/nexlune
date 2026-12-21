@@ -61,11 +61,6 @@ export async function GET(request: Request) {
             name: true,
           },
         },
-        promoCode: {
-          select: {
-            code: true,
-          },
-        },
       },
     });
 
@@ -89,7 +84,6 @@ export async function GET(request: Request) {
       createdAt: order.createdAt.toISOString(),
       paidAt: order.paidAt ? order.paidAt.toISOString() : null,
       amount: order.amount,
-      discount: order.discount,
       totalAmount: order.totalAmount,
       status: order.status,
       paymentMethod: order.paymentMethod,
@@ -98,7 +92,6 @@ export async function GET(request: Request) {
       gamePublisher: order.game.publisher,
       gameImageUrl: order.game.imageUrl,
       productName: order.product.name,
-      promoCode: order.promoCode?.code ?? null,
       maskedUserId: maskAccountId(order.gameUserId),
       gameZoneId: order.gameZoneId,
       gameNickname: order.gameNickname,

@@ -27,7 +27,6 @@ export type OrderRecord = {
   createdAt: string;
   paidAt: string | null;
   amount: number;
-  discount: number;
   totalAmount: number;
   status: string;
   paymentMethod: string | null;
@@ -36,7 +35,6 @@ export type OrderRecord = {
   gamePublisher: string;
   gameImageUrl: string;
   productName: string;
-  promoCode: string | null;
   maskedUserId: string;
   gameZoneId: string | null;
   gameNickname: string | null;
@@ -347,11 +345,7 @@ export default function TransactionChecker({
   }
 
   const activeServiceFee = activeOrder
-    ? Math.max(
-        activeOrder.totalAmount -
-          Math.max(activeOrder.amount - activeOrder.discount, 0),
-        0
-      )
+    ? Math.max(activeOrder.totalAmount - activeOrder.amount, 0)
     : 0;
 
   const isSuccess = activeOrder?.status === "SUCCESS";
@@ -854,18 +848,6 @@ export default function TransactionChecker({
                           : formatPrice(activeServiceFee, currency)}
                       </span>
                     </div>
-
-                    {activeOrder.discount > 0 && (
-                      <div className="flex items-center justify-between text-emerald-400">
-                        <span>
-                          {isEn ? "Promo" : "Diskon"}{" "}
-                          {activeOrder.promoCode ? `(${activeOrder.promoCode})` : ""}
-                        </span>
-                        <span className="font-bold">
-                          -{formatPrice(activeOrder.discount, currency)}
-                        </span>
-                      </div>
-                    )}
 
                     <div className="flex items-center justify-between border-t border-border-subtle pt-2.5 text-sm">
                       <span className="font-bold text-ink">

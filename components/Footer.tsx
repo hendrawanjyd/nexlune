@@ -93,12 +93,12 @@ function FacebookIcon() {
 export default function Footer() {
   const { language } = useRegion();
   const isEn = language === "EN";
-
   const footerLinks = [
     { label: "Topup", href: "/" },
-    { label: isEn ? "Check Transaction" : "Cek Transaksi", href: "/invoice" },
-    { label: "Promo", href: "/promo" },
-    { label: "Leaderboard", href: "/leaderboard" },
+    {
+      label: isEn ? "Check Transaction" : "Cek Transaksi",
+      href: "/cek-transaksi",
+    },
   ];
 
   return (

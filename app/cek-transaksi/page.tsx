@@ -45,11 +45,6 @@ export default async function CekTransaksiPage() {
           name: true,
         },
       },
-      promoCode: {
-        select: {
-          code: true,
-        },
-      },
     },
   });
 
@@ -59,7 +54,6 @@ export default async function CekTransaksiPage() {
     createdAt: order.createdAt.toISOString(),
     paidAt: order.paidAt ? order.paidAt.toISOString() : null,
     amount: order.amount,
-    discount: order.discount,
     totalAmount: order.totalAmount,
     status: order.status,
     paymentMethod: order.paymentMethod,
@@ -68,7 +62,6 @@ export default async function CekTransaksiPage() {
     gamePublisher: order.game.publisher,
     gameImageUrl: order.game.imageUrl,
     productName: order.product.name,
-    promoCode: order.promoCode?.code ?? null,
     maskedUserId: maskAccountId(order.gameUserId),
     gameZoneId: order.gameZoneId,
     gameNickname: order.gameNickname,

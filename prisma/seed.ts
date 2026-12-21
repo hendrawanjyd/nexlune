@@ -1377,49 +1377,6 @@ async function main() {
     });
   }
 
-  await prisma.promoCode.upsert({
-    where: { code: "NEXLUNE10" },
-    update: {},
-    create: {
-      code: "NEXLUNE10",
-      discountType: "PERCENT",
-      discountValue: 10,
-      minPurchase: 20000,
-      maxDiscount: 15000,
-      quota: 100,
-      expiresAt: new Date("2027-12-31T23:59:59Z"),
-      isActive: true,
-    },
-  });
-
-  await prisma.promoCode.upsert({
-    where: { code: "HEMAT5K" },
-    update: {},
-    create: {
-      code: "HEMAT5K",
-      discountType: "FIXED",
-      discountValue: 5000,
-      minPurchase: 30000,
-      quota: 50,
-      expiresAt: new Date("2027-12-31T23:59:59Z"),
-      isActive: true,
-    },
-  });
-
-  await prisma.promoCode.upsert({
-    where: { code: "EXPIRED20" },
-    update: {},
-    create: {
-      code: "EXPIRED20",
-      discountType: "PERCENT",
-      discountValue: 20,
-      minPurchase: 10000,
-      quota: 10,
-      expiresAt: new Date("2025-01-01T00:00:00Z"),
-      isActive: true,
-    },
-  });
-
   const mlGame = await prisma.game.findUnique({
     where: { slug: "mobile-legends" },
     include: { products: true },
@@ -1427,27 +1384,6 @@ async function main() {
 
   if (mlGame && mlGame.products.length > 0) {
     const firstProduct = mlGame.products[0];
-
-    await prisma.order.upsert({
-      where: { invoiceNumber: "INV-NX-261208-0001" },
-      update: {},
-      create: {
-        invoiceNumber: "INV-NX-261208-0001",
-        userId: memberUser.id,
-        gameId: mlGame.id,
-        productId: firstProduct.id,
-        gameUserId: "123456789",
-        gameZoneId: "2045",
-        gameNickname: "NexlunePro",
-        customerEmail: "member@nexlune.id",
-        paymentMethod: "qris",
-        amount: firstProduct.price,
-        discount: 0,
-        totalAmount: firstProduct.price,
-        status: "SUCCESS",
-        paidAt: new Date(),
-      },
-    });
   }
 
   console.log("Seeding database Nexlune selesai!");
