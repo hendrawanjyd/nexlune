@@ -10,11 +10,19 @@ export const metadata: Metadata = {
   description: "Masuk ke akun Nexlune untuk melihat riwayat top up kamu.",
 };
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const user = await getCurrentUser();
   if (user) {
     redirect("/");
   }
 
-  return <AuthForm mode="login" />;
+  const params = await searchParams;
+
+  return (
+    <AuthForm mode="login" showLogoutSuccess={params.status === "logout"} />
+  );
 }

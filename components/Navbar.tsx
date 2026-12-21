@@ -102,6 +102,7 @@ export default function Navbar() {
   const router = useRouter();
   const { region, language, currency, setRegion, setLanguage } = useRegion();
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchGame[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -189,9 +190,16 @@ export default function Navbar() {
   }, [pathname]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setCurrentUser(null);
-    router.refresh();
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setCurrentUser(null);
+      router.push("/login?status=logout");
+      router.refresh();
+    } finally {
+      setIsLoggingOut(false);
+    }
   }
 
   function handleQueryChange(value: string) {
@@ -206,6 +214,8 @@ export default function Navbar() {
   if (pathname === "/login" || pathname === "/register") {
     return null;
   }
+
+  const isDashboardActive = pathname.startsWith("/dashboard");
 
   return (
     <>
@@ -358,18 +368,26 @@ export default function Navbar() {
 
             {currentUser ? (
               <div className="flex shrink-0 items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/12 px-3 py-1.5 text-xs font-bold text-accent sm:px-3.5 sm:text-sm">
+                <Link
+                  href="/dashboard"
+                  className={`btn-sheen inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-all duration-200 active:scale-95 sm:px-3.5 sm:text-sm ${
+                    isDashboardActive
+                      ? "border-transparent bg-accent font-extrabold text-canvas shadow-[0_0_24px_-6px_rgba(56,189,248,0.65)] hover:bg-accent-soft"
+                      : "border-accent/40 bg-accent/12 font-bold text-accent hover:border-accent hover:bg-accent/20"
+                  }`}
+                >
                   <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   <span className="max-w-[110px] truncate sm:max-w-[150px]">
                     {currentUser.name}
                   </span>
-                </span>
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
+                  disabled={isLoggingOut}
                   title={language === "EN" ? "Sign Out" : "Keluar"}
                   aria-label={language === "EN" ? "Sign Out" : "Keluar"}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted transition-colors hover:border-rose-500/45 hover:bg-rose-500/12 hover:text-rose-400 active:scale-95 sm:h-9 sm:w-9"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted transition-colors hover:border-rose-500/45 hover:bg-rose-500/12 hover:text-rose-400 active:scale-95 disabled:opacity-50 sm:h-9 sm:w-9"
                 >
                   <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>

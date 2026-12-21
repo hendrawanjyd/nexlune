@@ -1,15 +1,28 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, Loader2, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  X,
+} from "lucide-react";
 import { useRegion } from "@/components/RegionContext";
 
 type AuthMode = "login" | "register";
 
-export default function AuthForm({ mode }: { mode: AuthMode }) {
+export default function AuthForm({
+  mode,
+  showLogoutSuccess = false,
+}: {
+  mode: AuthMode;
+  showLogoutSuccess?: boolean;
+}) {
   const { language } = useRegion();
   const router = useRouter();
   const isEn = language === "EN";
@@ -22,12 +35,58 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isToastMounted, setIsToastMounted] = useState(showLogoutSuccess);
+  const [isToastVisible, setIsToastVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissLogoutAlert = useCallback(() => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    setIsToastVisible(false);
+    if (
+      typeof window !== "undefined" &&
+      window.location.search.includes("status=logout")
+    ) {
+      window.history.replaceState(null, "", "/login");
+    }
+    if (unmountTimerRef.current) {
+      clearTimeout(unmountTimerRef.current);
+    }
+    unmountTimerRef.current = setTimeout(() => {
+      setIsToastMounted(false);
+    }, 320);
+  }, []);
+
+  useEffect(() => {
+    if (!showLogoutSuccess) return;
+
+    const enterTimer = setTimeout(() => {
+      setIsToastVisible(true);
+    }, 20);
+
+    hideTimerRef.current = setTimeout(() => {
+      dismissLogoutAlert();
+    }, 4000);
+
+    return () => {
+      clearTimeout(enterTimer);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (unmountTimerRef.current) clearTimeout(unmountTimerRef.current);
+    };
+  }, [showLogoutSuccess, dismissLogoutAlert]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setErrorMessage(null);
+    if (isToastMounted) {
+      dismissLogoutAlert();
+    }
 
     if (isRegister && name.trim().length < 2) {
       setErrorMessage(
@@ -111,19 +170,50 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <div className="min-h-dvh w-full bg-canvas lg:flex lg:h-dvh lg:overflow-hidden">
-        <div className="hidden lg:flex lg:h-full lg:shrink-0 lg:items-center lg:p-4 xl:p-5">
-            <div className="relative h-full aspect-square overflow-hidden rounded-xl border border-white/10 bg-[#0D1321] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]">
-            <Image
-                src="/images/poster_auth.webp"
-                alt="Nexlune Top Up Game Terpercaya"
-                fill
-                priority
-                sizes="(max-width: 1024px) 0vw, 55vw"
-                className="object-cover object-center"
-            />
+      {isToastMounted && (
+        <div
+          role="status"
+          className={`fixed left-1/2 top-5 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-stretch overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] transition-all duration-300 ease-out ${
+            isToastVisible
+              ? "translate-y-0 opacity-100"
+              : "pointer-events-none -translate-y-8 opacity-0"
+          }`}
+        >
+          <div className="flex flex-1 items-start gap-3 px-4 py-3.5">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-ink">
+                {isEn ? "Success!" : "Berhasil!"}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {isEn
+                  ? "You have been signed out"
+                  : "Anda telah berhasil keluar"}
+              </p>
             </div>
+          </div>
+          <button
+            type="button"
+            onClick={dismissLogoutAlert}
+            className="shrink-0 border-l border-border-subtle px-5 text-xs font-semibold text-ink transition-colors hover:bg-surface-hover hover:text-accent"
+          >
+            {isEn ? "Close" : "Tutup"}
+          </button>
         </div>
+      )}
 
+      <div className="hidden lg:flex lg:h-full lg:shrink-0 lg:items-center lg:p-4 xl:p-5">
+        <div className="relative h-full aspect-square overflow-hidden rounded-xl border border-white/10 bg-[#0D1321] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]">
+          <Image
+            src="/images/poster_auth.webp"
+            alt="Nexlune Top Up Game Terpercaya"
+            fill
+            priority
+            sizes="(max-width: 1024px) 0vw, 55vw"
+            className="object-cover object-center"
+          />
+        </div>
+      </div>
 
       <div className="relative flex min-h-dvh flex-1 flex-col items-center overflow-y-auto px-5 py-14 sm:px-10 lg:min-h-0 lg:py-8">
         <Link

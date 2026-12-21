@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
 
 const PAYMENT_FEES: Record<string, number> = {
   qris: 0,
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const currentUser = await getCurrentUser();
     const body = await request.json();
     const gameSlug = String(body.gameSlug ?? "").trim();
     const productId = String(body.productId ?? "").trim();
@@ -185,6 +187,7 @@ export async function POST(request: Request) {
     const order = await prisma.order.create({
       data: {
         invoiceNumber,
+        userId: currentUser?.id ?? null,
         gameId: game.id,
         productId: product.id,
         gameUserId: userId,

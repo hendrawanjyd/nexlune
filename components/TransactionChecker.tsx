@@ -132,34 +132,29 @@ function getStatusStyle(status: string, isEn: boolean) {
     return {
       label: isEn ? "Success" : "Berhasil",
       pillClass: "border-emerald-500/35 bg-emerald-500/12 text-emerald-400",
-      dotClass: "bg-emerald-400",
     };
   }
   if (status === "PROCESSING") {
     return {
       label: isEn ? "Processing" : "Diproses",
       pillClass: "border-sky-500/35 bg-sky-500/12 text-sky-400",
-      dotClass: "bg-sky-400",
     };
   }
   if (status === "PENDING") {
     return {
       label: isEn ? "Pending" : "Menunggu",
       pillClass: "border-amber-500/35 bg-amber-500/12 text-amber-400",
-      dotClass: "bg-amber-400",
     };
   }
   if (status === "EXPIRED") {
     return {
       label: isEn ? "Expired" : "Kedaluwarsa",
       pillClass: "border-rose-500/35 bg-rose-500/12 text-rose-400",
-      dotClass: "bg-rose-400",
     };
   }
   return {
     label: isEn ? "Failed" : "Gagal",
     pillClass: "border-rose-500/35 bg-rose-500/12 text-rose-400",
-    dotClass: "bg-rose-400",
   };
 }
 
@@ -617,12 +612,9 @@ export default function TransactionChecker({
                           {formatPrice(order.totalAmount, currency)}
                         </p>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${statusStyle.pillClass}`}
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${statusStyle.pillClass}`}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${statusStyle.dotClass}`}
-                          />
-                          <span>{statusStyle.label}</span>
+                          {statusStyle.label}
                         </span>
                       </div>
                     </button>
@@ -660,16 +652,11 @@ export default function TransactionChecker({
                   </div>
 
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                    className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                       getStatusStyle(activeOrder.status, isEn).pillClass
                     }`}
                   >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        getStatusStyle(activeOrder.status, isEn).dotClass
-                      }`}
-                    />
-                    <span>{getStatusStyle(activeOrder.status, isEn).label}</span>
+                    {getStatusStyle(activeOrder.status, isEn).label}
                   </span>
                 </div>
 
