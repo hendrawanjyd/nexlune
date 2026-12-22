@@ -200,6 +200,21 @@ export default function TopupForm({ game }: { game: GameDetail }) {
   const grandTotal = subtotal + adminFee;
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json.success && json.data?.email) {
+          setEmail((prev) => (prev.trim() ? prev : String(json.data.email)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const check = validateGameAccount(game.slug, userId, zoneId, isEn);
     if (!check.valid) return;
 

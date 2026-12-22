@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Check,
   Gamepad2,
+  LayoutDashboard,
   LogIn,
   LogOut,
   ReceiptText,
@@ -211,11 +212,18 @@ export default function Navbar() {
     }
   }
 
-  if (pathname === "/login" || pathname === "/register") {
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname.startsWith("/admin")
+  ) {
     return null;
   }
 
-  const isDashboardActive = pathname.startsWith("/dashboard");
+  const isAdmin = currentUser?.role === "ADMIN";
+  const accountHref = isAdmin ? "/admin" : "/dashboard";
+  const isDashboardActive =
+    pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
 
   return (
     <>
@@ -369,14 +377,18 @@ export default function Navbar() {
             {currentUser ? (
               <div className="flex shrink-0 items-center gap-2">
                 <Link
-                  href="/dashboard"
+                  href={accountHref}
                   className={`btn-sheen inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-all duration-200 active:scale-95 sm:px-3.5 sm:text-sm ${
                     isDashboardActive
                       ? "border-transparent bg-accent font-extrabold text-canvas shadow-[0_0_24px_-6px_rgba(56,189,248,0.65)] hover:bg-accent-soft"
                       : "border-accent/40 bg-accent/12 font-bold text-accent hover:border-accent hover:bg-accent/20"
                   }`}
                 >
-                  <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  {isAdmin ? (
+                    <LayoutDashboard className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  ) : (
+                    <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  )}
                   <span className="max-w-[110px] truncate sm:max-w-[150px]">
                     {currentUser.name}
                   </span>

@@ -6,15 +6,15 @@ import BackgroundPattern from "@/components/BackgroundPattern";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
-const AUTH_ROUTES = ["/login", "/register"];
+const STANDALONE_ROUTES = ["/login", "/register", "/admin"];
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isAuthPage = AUTH_ROUTES.some(
+  const isStandalonePage = STANDALONE_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );
 
-  if (isAuthPage) {
+  if (isStandalonePage) {
     return <main className="min-h-dvh w-full">{children}</main>;
   }
 

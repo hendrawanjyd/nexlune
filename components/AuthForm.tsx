@@ -155,7 +155,8 @@ export default function AuthForm({
         return;
       }
 
-      router.push("/");
+      const targetPath = json.data?.role === "ADMIN" ? "/admin" : "/";
+      router.push(targetPath);
       router.refresh();
     } catch {
       setErrorMessage(
