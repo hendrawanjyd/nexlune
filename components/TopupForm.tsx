@@ -474,8 +474,140 @@ export default function TopupForm({ game }: { game: GameDetail }) {
       </section>
 
       <div className="mx-auto max-w-[1440px] px-3.5 pt-6 pb-4 sm:px-6 sm:pt-8 sm:pb-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
-          <div className="space-y-5 sm:space-y-6 lg:col-span-8">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-6">
+          <section className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:self-start">
+            <h2 className="text-base font-bold text-ink sm:text-lg">
+              {isEn ? "Top-Up Information" : "Informasi Top Up"}
+            </h2>
+
+            <div className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                  <span className="mr-1 text-rose-400">*</span>
+                  {accountConfig.primaryLabel}
+                </label>
+                <input
+                  type="text"
+                  value={userId}
+                  onChange={(e) => {
+                    setUserId(e.target.value);
+                    setNickname(null);
+                    setNicknameError(null);
+                    setCheckoutNotice(null);
+                  }}
+                  placeholder={
+                    isEn
+                      ? accountConfig.primaryPlaceholderEn
+                      : accountConfig.primaryPlaceholderId
+                  }
+                  className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
+                />
+              </div>
+
+              {needsSecondary && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                    <span className="mr-1 text-rose-400">*</span>
+                    {accountConfig.secondaryLabel ?? "Zone ID"}
+                  </label>
+                  {accountConfig.secondaryType === "select" ? (
+                    <div className="group relative">
+                      <select
+                        value={zoneId}
+                        onChange={(e) => {
+                          setZoneId(e.target.value);
+                          setNickname(null);
+                          setNicknameError(null);
+                          setCheckoutNotice(null);
+                        }}
+                        className="w-full cursor-pointer appearance-none rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-4 pr-10 text-sm text-ink transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
+                      >
+                        {(accountConfig.serverOptions ?? []).map((server) => (
+                          <option
+                            key={server}
+                            value={server}
+                            className="bg-[#1C212B] text-ink"
+                          >
+                            {server}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      value={zoneId}
+                      onChange={(e) => {
+                        setZoneId(e.target.value);
+                        setNickname(null);
+                        setNicknameError(null);
+                        setCheckoutNotice(null);
+                      }}
+                      placeholder={
+                        isEn
+                          ? (accountConfig.secondaryPlaceholderEn ??
+                            "Enter Zone ID...")
+                          : (accountConfig.secondaryPlaceholderId ??
+                            "Masukkan Zone ID kamu...")
+                      }
+                      className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
+                    />
+                  )}
+                </div>
+              )}
+
+              <p className="px-1 text-[11px] leading-relaxed italic text-ink-muted/85">
+                {isEn ? accountConfig.helperEn : accountConfig.helperId}
+              </p>
+
+              <button
+                type="button"
+                onClick={handleCheckNickname}
+                disabled={isCheckingNick}
+                className="btn-sheen flex w-full items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent/15 px-4 py-2.5 text-xs font-bold text-accent transition-all duration-200 hover:border-accent hover:bg-accent hover:text-canvas hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.6)] active:scale-[0.98] disabled:opacity-60"
+              >
+                {isCheckingNick ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <UserCheck className="h-4 w-4" />
+                )}
+                <span>
+                  {isCheckingNick
+                    ? isEn
+                      ? "Checking..."
+                      : "Memeriksa Akun..."
+                    : isEn
+                      ? "Check Nickname"
+                      : "Cek Nickname"}
+                </span>
+              </button>
+
+              {nickname && (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-xs font-bold text-emerald-400">
+                    {isEn ? "Welcome" : "Selamat Datang"}
+                  </p>
+                  <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/15 py-1.5 pl-2 pr-3.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-canvas">
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                    </span>
+                    <span className="truncate text-xs font-extrabold text-emerald-300">
+                      {nickname}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {nicknameError && (
+                <p className="text-xs font-medium text-rose-400">
+                  {nicknameError}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <div className="space-y-5 sm:space-y-6 lg:col-span-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             <section className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
               <div className="mb-5">
                 <h2 className="text-base font-bold text-ink sm:text-lg">
@@ -795,140 +927,8 @@ export default function TopupForm({ game }: { game: GameDetail }) {
             </section>
           </div>
 
-          <aside className="space-y-5 lg:col-span-4">
-            <section className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
-              <h2 className="text-base font-bold text-ink sm:text-lg">
-                {isEn ? "Top-Up Information" : "Informasi Top Up"}
-              </h2>
-
-              <div className="mt-4 space-y-3.5">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                    <span className="mr-1 text-rose-400">*</span>
-                    {accountConfig.primaryLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={userId}
-                    onChange={(e) => {
-                      setUserId(e.target.value);
-                      setNickname(null);
-                      setNicknameError(null);
-                      setCheckoutNotice(null);
-                    }}
-                    placeholder={
-                      isEn
-                        ? accountConfig.primaryPlaceholderEn
-                        : accountConfig.primaryPlaceholderId
-                    }
-                    className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
-                  />
-                </div>
-
-                {needsSecondary && (
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                      <span className="mr-1 text-rose-400">*</span>
-                      {accountConfig.secondaryLabel ?? "Zone ID"}
-                    </label>
-                    {accountConfig.secondaryType === "select" ? (
-                      <div className="group relative">
-                        <select
-                          value={zoneId}
-                          onChange={(e) => {
-                            setZoneId(e.target.value);
-                            setNickname(null);
-                            setNicknameError(null);
-                            setCheckoutNotice(null);
-                          }}
-                          className="w-full cursor-pointer appearance-none rounded-full border border-border-subtle bg-[#1C212B] py-2.5 pl-4 pr-10 text-sm text-ink transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
-                        >
-                          {(accountConfig.serverOptions ?? []).map((server) => (
-                            <option
-                              key={server}
-                              value={server}
-                              className="bg-[#1C212B] text-ink"
-                            >
-                              {server}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition-colors duration-200 group-focus-within:text-accent" />
-                      </div>
-                    ) : (
-                      <input
-                        type="text"
-                        value={zoneId}
-                        onChange={(e) => {
-                          setZoneId(e.target.value);
-                          setNickname(null);
-                          setNicknameError(null);
-                          setCheckoutNotice(null);
-                        }}
-                        placeholder={
-                          isEn
-                            ? (accountConfig.secondaryPlaceholderEn ??
-                              "Enter Zone ID...")
-                            : (accountConfig.secondaryPlaceholderId ??
-                              "Masukkan Zone ID kamu...")
-                        }
-                        className="w-full rounded-full border border-border-subtle bg-[#1C212B] px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-[#1F2532] focus:shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)] focus:outline-none"
-                      />
-                    )}
-                  </div>
-                )}
-
-                <p className="px-1 text-[11px] leading-relaxed italic text-ink-muted/85">
-                  {isEn ? accountConfig.helperEn : accountConfig.helperId}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={handleCheckNickname}
-                  disabled={isCheckingNick}
-                  className="btn-sheen flex w-full items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent/15 px-4 py-2.5 text-xs font-bold text-accent transition-all duration-200 hover:border-accent hover:bg-accent hover:text-canvas hover:shadow-[0_0_20px_-4px_rgba(56,189,248,0.6)] active:scale-[0.98] disabled:opacity-60"
-                >
-                  {isCheckingNick ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <UserCheck className="h-4 w-4" />
-                  )}
-                  <span>
-                    {isCheckingNick
-                      ? isEn
-                        ? "Checking..."
-                        : "Memeriksa Akun..."
-                      : isEn
-                        ? "Check Nickname"
-                        : "Cek Nickname"}
-                  </span>
-                </button>
-
-                {nickname && (
-                  <div className="space-y-1.5 pt-1">
-                    <p className="text-xs font-bold text-emerald-400">
-                      {isEn ? "Welcome" : "Selamat Datang"}
-                    </p>
-                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/15 py-1.5 pl-2 pr-3.5">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-canvas">
-                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                      </span>
-                      <span className="truncate text-xs font-extrabold text-emerald-300">
-                        {nickname}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {nicknameError && (
-                  <p className="text-xs font-medium text-rose-400">
-                    {nicknameError}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <div className="sticky top-28 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
+          <div className="lg:col-span-4 lg:col-start-9 lg:row-start-2">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6 lg:sticky lg:top-28">
               <div className="flex items-center gap-3.5 border-b border-border-subtle pb-4">
                 <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-canvas">
                   <Image
@@ -1079,7 +1079,7 @@ export default function TopupForm({ game }: { game: GameDetail }) {
                 </span>
               </div>
             </div>
-          </aside>
+          </div>
         </div>
       </div>
     </div>
