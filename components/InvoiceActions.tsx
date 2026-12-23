@@ -12,14 +12,22 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+type SnapResult = {
+  order_id?: string;
+  transaction_id?: string;
+  transaction_status?: string;
+  status_code?: string;
+  payment_type?: string;
+};
+
 type SnapWindow = Window & {
   snap?: {
     pay: (
       token: string,
       options?: {
-        onSuccess?: () => void;
-        onPending?: () => void;
-        onError?: () => void;
+        onSuccess?: (result?: SnapResult) => void;
+        onPending?: (result?: SnapResult) => void;
+        onError?: (result?: SnapResult) => void;
         onClose?: () => void;
       }
     ) => void;
@@ -43,6 +51,22 @@ export default function InvoiceActions({
   const [copied, setCopied] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  async function confirmOrderFromSnap(result?: SnapResult) {
+    try {
+      await fetch("/api/orders/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invoiceNumber,
+          source: "snap_on_success",
+          snapResult: result ?? null,
+        }),
+      });
+    } catch {
+      return;
+    }
+  }
+
   async function handleCopyInvoice() {
     try {
       await navigator.clipboard.writeText(invoiceNumber);
@@ -57,7 +81,10 @@ export default function InvoiceActions({
     const snap = (window as SnapWindow).snap;
     if (snapToken && snap) {
       snap.pay(snapToken, {
-        onSuccess: () => router.refresh(),
+        onSuccess: async (result) => {
+          await confirmOrderFromSnap(result);
+          router.refresh();
+        },
         onPending: () => router.refresh(),
         onError: () => router.refresh(),
         onClose: () => router.refresh(),

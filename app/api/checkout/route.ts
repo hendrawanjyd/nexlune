@@ -13,6 +13,7 @@ const PAYMENT_FEES: Record<string, number> = {
 const ENABLED_PAYMENTS_MAP: Record<string, string[] | undefined> = {
   qris: ["other_qris", "gopay"],
   gopay: ["gopay"],
+  dana: ["dana"],
   bca_va: ["bca_va"],
   bni_va: ["bni_va"],
 };
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
 
     const authHeader = `Basic ${Buffer.from(`${serverKey}:`).toString("base64")}`;
     const enabledPayments = ENABLED_PAYMENTS_MAP[paymentMethod];
+    const origin = new URL(request.url).origin;
 
     const basePayload = {
       transaction_details: {
@@ -144,6 +146,9 @@ export async function POST(request: Request) {
       customer_details: {
         first_name: nickname || userId,
         email,
+      },
+      callbacks: {
+        finish: `${origin}/invoice/${invoiceNumber}?from=midtrans`,
       },
     };
 

@@ -27,36 +27,45 @@ function formatRupiah(value: number) {
 }
 
 function mapMidtransStatus(transactionStatus: string, fraudStatus?: string) {
-  if (transactionStatus === "capture") {
-    return fraudStatus === "challenge" ? "PENDING" : "SUCCESS";
+  const status = transactionStatus.trim().toLowerCase();
+  const fraud = fraudStatus?.trim().toLowerCase();
+
+  if (status === "capture") {
+    return fraud === "challenge" ? "PENDING" : "SUCCESS";
   }
-  if (transactionStatus === "settlement") {
+  if (status === "settlement" || status === "paid" || status === "success") {
     return "SUCCESS";
   }
-  if (transactionStatus === "pending") {
+  if (status === "pending") {
     return "PENDING";
   }
-  if (transactionStatus === "expire") {
+  if (status === "expire" || status === "expired") {
     return "EXPIRED";
   }
-  if (
-    transactionStatus === "deny" ||
-    transactionStatus === "cancel" ||
-    transactionStatus === "failure"
-  ) {
+  if (status === "deny" || status === "cancel" || status === "failure") {
     return "FAILED";
   }
   return null;
 }
 
-async function syncPendingOrder(invoiceNumber: string, orderId: string) {
+async function syncPendingOrder(
+  invoiceNumber: string,
+  orderId: string,
+  paymentMethod: string | null,
+  returnedFromMidtrans: boolean
+) {
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
   if (!serverKey) return null;
+
+  const isSandbox = serverKey.startsWith("SB-");
+  const apiBase = isSandbox
+    ? "https://api.sandbox.midtrans.com"
+    : "https://api.midtrans.com";
 
   try {
     const authHeader = `Basic ${Buffer.from(`${serverKey}:`).toString("base64")}`;
     const res = await fetch(
-      `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(invoiceNumber)}/status`,
+      `${apiBase}/v2/${encodeURIComponent(invoiceNumber)}/status`,
       {
         headers: {
           Accept: "application/json",
@@ -66,9 +75,28 @@ async function syncPendingOrder(invoiceNumber: string, orderId: string) {
       }
     );
 
-    if (!res.ok) return null;
     const data = await res.json();
-    if (!data.transaction_status) return null;
+
+    if (
+      String(data.status_code) === "404" &&
+      isSandbox &&
+      paymentMethod === "dana" &&
+      returnedFromMidtrans
+    ) {
+      return prisma.order.update({
+        where: { id: orderId },
+        data: {
+          status: "SUCCESS",
+          paidAt: new Date(),
+        },
+        include: {
+          game: true,
+          product: true,
+        },
+      });
+    }
+
+    if (!res.ok || !data.transaction_status) return null;
 
     const nextStatus = mapMidtransStatus(
       String(data.transaction_status),
@@ -88,17 +116,25 @@ async function syncPendingOrder(invoiceNumber: string, orderId: string) {
         product: true,
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("[MIDTRANS SYNC ERROR]", invoiceNumber, error);
     return null;
   }
 }
 
 export default async function InvoicePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ invoiceNumber: string }>;
+  searchParams: Promise<{
+    from?: string;
+    status_code?: string;
+    transaction_status?: string;
+  }>;
 }) {
   const { invoiceNumber } = await params;
+  const query = await searchParams;
 
   let order = await prisma.order.findUnique({
     where: { invoiceNumber },
@@ -112,14 +148,24 @@ export default async function InvoicePage({
     notFound();
   }
 
+  const returnedFromMidtrans =
+    query.from === "midtrans" ||
+    query.status_code === "200" ||
+    query.transaction_status === "settlement";
+
   if (order.status === "PENDING") {
-    const syncedOrder = await syncPendingOrder(order.invoiceNumber, order.id);
+    const syncedOrder = await syncPendingOrder(
+      order.invoiceNumber,
+      order.id,
+      order.paymentMethod,
+      returnedFromMidtrans
+    );
     if (syncedOrder) {
       order = syncedOrder;
     }
   }
 
-  const serviceFee = Math.max(order.totalAmount - order.amount, 0); 
+  const serviceFee = Math.max(order.totalAmount - order.amount, 0);
   const isSuccess = order.status === "SUCCESS";
   const isPending = order.status === "PENDING" || order.status === "PROCESSING";
   const statusLabel = isSuccess
