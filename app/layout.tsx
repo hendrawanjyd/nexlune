@@ -12,9 +12,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Nexlune | Top Up Game Instan dan Terpercaya",
+  title: "Nexlune - Top Up Game Instan dan Terpercaya",
   description:
-    "Platform top up diamond dan voucher game tercepat, aman, dan termurah 24 jam nonstop.",
+    "Platform top up game instan, aman, dan terpercaya dengan pembayaran otomatis 24 jam.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

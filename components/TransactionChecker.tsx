@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -13,6 +12,7 @@ import {
   Copy,
   CreditCard,
   Loader2,
+  ReceiptText,
   RefreshCw,
   RotateCcw,
   Search,
@@ -81,35 +81,6 @@ function TrackIcon() {
   );
 }
 
-function RecentBoltIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-6 w-6 shrink-0"
-      aria-hidden="true"
-      fill="none"
-    >
-      <defs>
-        <linearGradient
-          id="nexluneBolt"
-          x1="4"
-          y1="2"
-          x2="20"
-          y2="22"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#FBBF24" />
-          <stop offset="100%" stopColor="#F97316" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M13.5 2L4.5 13.2H11.4L10.3 22L19.5 10.8H12.6L13.5 2Z"
-        fill="url(#nexluneBolt)"
-      />
-    </svg>
-  );
-}
-
 function formatPrice(idrValue: number, currency: "IDR" | "MYR") {
   if (currency === "MYR") {
     return `RM ${(idrValue / MYR_RATE).toFixed(2)}`;
@@ -158,13 +129,8 @@ function getStatusStyle(status: string, isEn: boolean) {
   };
 }
 
-export default function TransactionChecker({
-  recentOrders,
-}: {
-  recentOrders: OrderRecord[];
-}) {
+export default function TransactionChecker() {
   const { language, currency } = useRegion();
-  const router = useRouter();
   const isEn = language === "EN";
 
   const [searchMode, setSearchMode] = useState<SearchMode>("invoice");
@@ -174,15 +140,15 @@ export default function TransactionChecker({
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [searchResults, setSearchResults] = useState<OrderRecord[] | null>(null);
-  const [appliedQueryLabel, setAppliedQueryLabel] = useState<string | null>(null);
+  const [appliedSearch, setAppliedSearch] = useState<{
+    mode: SearchMode;
+    value: string;
+  } | null>(null);
   const [activeFilter, setActiveFilter] = useState<StatusFilter>("ALL");
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
-    recentOrders[0]?.id ?? null
-  );
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [copiedInvoice, setCopiedInvoice] = useState<string | null>(null);
 
-  const sourceList = searchResults ?? recentOrders;
-  const displayedOrders = sourceList.filter((order) => {
+  const displayedOrders = (searchResults ?? []).filter((order) => {
     if (activeFilter === "ALL") return true;
     if (activeFilter === "SUCCESS") return order.status === "SUCCESS";
     if (activeFilter === "PENDING") {
@@ -206,8 +172,8 @@ export default function TransactionChecker({
       id: "invoice",
       label: isEn ? "Invoice Number" : "Nomor Invoice",
       placeholder: isEn
-        ? "Enter invoice number (e.g. INV-NX-261215-9110)"
-        : "Masukkan nomor invoice (contoh INV-NX-261215-9110)",
+        ? "Enter invoice number (e.g. INV-NX-261223-3569)"
+        : "Masukkan nomor invoice (contoh INV-NX-261223-3569)",
       helper: isEn
         ? "Enter the invoice number from your receipt. Forgot your invoice? Switch to Buyer Email or Game ID above."
         : "Masukkan nomor invoice sesuai struk pembayaran Anda. Lupa nomor invoice? Gunakan tab Email Pembeli atau ID Akun Game di kanan atas.",
@@ -244,7 +210,11 @@ export default function TransactionChecker({
     { id: "FAILED", label: isEn ? "Failed" : "Gagal" },
   ];
 
-  async function executeLookup(rawValue: string, mode: SearchMode) {
+  async function executeLookup(
+    rawValue: string,
+    mode: SearchMode,
+    isRefreshAction = false
+  ) {
     setErrorMessage(null);
     const cleaned =
       mode === "invoice" ? rawValue.trim().toUpperCase() : rawValue.trim();
@@ -258,7 +228,12 @@ export default function TransactionChecker({
       return;
     }
 
-    setIsSearching(true);
+    if (isRefreshAction) {
+      setIsRefreshing(true);
+    } else {
+      setIsSearching(true);
+    }
+
     try {
       const params = new URLSearchParams({
         mode,
@@ -268,6 +243,11 @@ export default function TransactionChecker({
       const json = await res.json();
 
       if (!res.ok || !json.success) {
+        if (!isRefreshAction) {
+          setSearchResults(null);
+          setAppliedSearch(null);
+          setSelectedOrderId(null);
+        }
         setErrorMessage(
           json.message ||
             (isEn ? "Transaction not found" : "Transaksi tidak ditemukan")
@@ -277,9 +257,17 @@ export default function TransactionChecker({
 
       const foundOrders = json.data as OrderRecord[];
       setSearchResults(foundOrders);
-      setAppliedQueryLabel(cleaned);
-      setActiveFilter("ALL");
-      setSelectedOrderId(foundOrders[0]?.id ?? null);
+      setAppliedSearch({ mode, value: cleaned });
+      if (!isRefreshAction) {
+        setActiveFilter("ALL");
+        setSelectedOrderId(foundOrders[0]?.id ?? null);
+      } else {
+        setSelectedOrderId((prev) =>
+          foundOrders.some((order) => order.id === prev)
+            ? prev
+            : (foundOrders[0]?.id ?? null)
+        );
+      }
     } catch {
       setErrorMessage(
         isEn
@@ -288,6 +276,7 @@ export default function TransactionChecker({
       );
     } finally {
       setIsSearching(false);
+      setIsRefreshing(false);
     }
   }
 
@@ -298,11 +287,11 @@ export default function TransactionChecker({
 
   function handleResetSearch() {
     setSearchResults(null);
-    setAppliedQueryLabel(null);
+    setAppliedSearch(null);
     setQueryInput("");
     setErrorMessage(null);
     setActiveFilter("ALL");
-    setSelectedOrderId(recentOrders[0]?.id ?? null);
+    setSelectedOrderId(null);
   }
 
   async function handlePasteClipboard() {
@@ -333,10 +322,9 @@ export default function TransactionChecker({
     }
   }
 
-  function handleRefreshList() {
-    setIsRefreshing(true);
-    router.refresh();
-    setTimeout(() => setIsRefreshing(false), 750);
+  function handleRefreshResults() {
+    if (!appliedSearch) return;
+    executeLookup(appliedSearch.value, appliedSearch.mode, true);
   }
 
   const activeServiceFee = activeOrder
@@ -469,58 +457,69 @@ export default function TransactionChecker({
         </form>
       </section>
 
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <RecentBoltIcon />
-            <h2 className="text-lg font-extrabold tracking-wide text-ink uppercase sm:text-xl">
-              {appliedQueryLabel
-                ? isEn
-                  ? "Search Results"
-                  : "Hasil Pencarian"
-                : isEn
-                  ? "Recent Transactions"
-                  : "Transaksi Terbaru"}
-            </h2>
-            {appliedQueryLabel && (
+      {searchResults === null ? (
+        <section className="rounded-2xl border border-border-subtle bg-surface px-6 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-border-subtle bg-canvas text-ink-muted">
+            <ReceiptText className="h-5 w-5" />
+          </div>
+          <h2 className="mt-4 text-sm font-bold text-ink sm:text-base">
+            {isEn
+              ? "Your transaction data stays private"
+              : "Data transaksi kamu terjaga secara privat"}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-ink-muted">
+            {isEn
+              ? "Enter your invoice number, receipt email, or game ID above to view your order details and payment status."
+              : "Masukkan nomor invoice, email bukti transaksi, atau ID akun game kamu di atas untuk melihat detail pesanan dan status pembayaran."}
+          </p>
+        </section>
+      ) : (
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-lg font-extrabold tracking-wide text-ink uppercase sm:text-xl">
+                {isEn ? "Search Results" : "Hasil Pencarian"}
+              </h2>
+              <span className="rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                {searchResults.length}{" "}
+                {isEn ? "found" : "transaksi"}
+              </span>
               <button
                 type="button"
                 onClick={handleResetSearch}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/12 px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent/20"
               >
                 <RotateCcw className="h-3 w-3" />
-                <span>{isEn ? "Reset" : "Tampilkan Semua"}</span>
+                <span>{isEn ? "Clear" : "Reset"}</span>
               </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-border-subtle bg-surface p-1">
-              {filterTabs.map((tab) => {
-                const isTabActive = activeFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveFilter(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
-                      isTabActive
-                        ? "bg-accent text-canvas shadow-[0_0_16px_-6px_rgba(56,189,248,0.7)]"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
             </div>
 
-            {!appliedQueryLabel && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-border-subtle bg-surface p-1">
+                {filterTabs.map((tab) => {
+                  const isTabActive = activeFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveFilter(tab.id)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
+                        isTabActive
+                          ? "bg-accent text-canvas shadow-[0_0_16px_-6px_rgba(56,189,248,0.7)]"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
-                onClick={handleRefreshList}
+                onClick={handleRefreshResults}
                 disabled={isRefreshing}
-                aria-label={isEn ? "Refresh list" : "Perbarui daftar"}
+                aria-label={isEn ? "Refresh results" : "Perbarui status"}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink-muted transition-colors hover:border-white/20 hover:text-ink disabled:opacity-60"
               >
                 <RefreshCw
@@ -530,367 +529,369 @@ export default function TransactionChecker({
                   {isEn ? "Refresh" : "Perbarui"}
                 </span>
               </button>
-            )}
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-border-subtle bg-surface p-2.5 sm:p-3 lg:col-span-7">
-            {displayedOrders.length === 0 ? (
-              <div className="px-6 py-16 text-center">
-                <p className="text-sm font-bold text-ink">
-                  {isEn ? "No transactions found" : "Tidak ada transaksi ditemukan"}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  {isEn
-                    ? "Try switching the status filter or resetting the search."
-                    : "Coba ubah filter status atau tampilkan semua pesanan terbaru."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {displayedOrders.map((order) => {
-                  const statusStyle = getStatusStyle(order.status, isEn);
-                  const isSelected = activeOrder?.id === order.id;
-                  const paymentLabel = order.paymentMethod
-                    ? PAYMENT_SHORT_LABELS[order.paymentMethod] ??
-                      order.paymentMethod.toUpperCase()
-                    : "Midtrans";
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-2.5 sm:p-3 lg:col-span-7">
+              {displayedOrders.length === 0 ? (
+                <div className="px-6 py-16 text-center">
+                  <p className="text-sm font-bold text-ink">
+                    {isEn
+                      ? "No transactions match this filter"
+                      : "Tidak ada transaksi pada filter ini"}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {isEn
+                      ? "Try switching the status filter above."
+                      : "Coba ubah filter status di atas."}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {displayedOrders.map((order) => {
+                    const statusStyle = getStatusStyle(order.status, isEn);
+                    const isSelected = activeOrder?.id === order.id;
+                    const paymentLabel = order.paymentMethod
+                      ? PAYMENT_SHORT_LABELS[order.paymentMethod] ??
+                        order.paymentMethod.toUpperCase()
+                      : "Midtrans";
 
-                  return (
-                    <button
-                      key={order.id}
-                      type="button"
-                      onClick={() => setSelectedOrderId(order.id)}
-                      className={`group flex w-full items-center justify-between gap-3.5 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 sm:px-4 sm:py-3.5 ${
-                        isSelected
-                          ? "border-accent/70 bg-[#161D2A] shadow-[0_8px_22px_-12px_rgba(56,189,248,0.5)] ring-1 ring-accent/30"
-                          : "border-transparent bg-transparent hover:border-white/10 hover:bg-[#161D2A]/60"
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-canvas">
-                          <Image
-                            src={order.gameImageUrl}
-                            alt={order.gameName}
-                            fill
-                            sizes="44px"
-                            className="object-cover"
-                          />
-                        </div>
+                    return (
+                      <button
+                        key={order.id}
+                        type="button"
+                        onClick={() => setSelectedOrderId(order.id)}
+                        className={`group flex w-full items-center justify-between gap-3.5 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 sm:px-4 sm:py-3.5 ${
+                          isSelected
+                            ? "border-accent/70 bg-[#161D2A] shadow-[0_8px_22px_-12px_rgba(56,189,248,0.5)] ring-1 ring-accent/30"
+                            : "border-transparent bg-transparent hover:border-white/10 hover:bg-[#161D2A]/60"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-canvas">
+                            <Image
+                              src={order.gameImageUrl}
+                              alt={order.gameName}
+                              fill
+                              sizes="44px"
+                              className="object-cover"
+                            />
+                          </div>
 
-                        <div className="min-w-0">
-                          <p
-                            className={`truncate text-sm font-bold transition-colors ${
-                              isSelected
-                                ? "text-accent"
-                                : "text-ink group-hover:text-accent"
-                            }`}
-                          >
-                            {order.gameName}
-                          </p>
-                          <p className="truncate text-xs text-ink-muted">
-                            {order.productName}
-                          </p>
+                          <div className="min-w-0">
+                            <p
+                              className={`truncate text-sm font-bold transition-colors ${
+                                isSelected
+                                  ? "text-accent"
+                                  : "text-ink group-hover:text-accent"
+                              }`}
+                            >
+                              {order.gameName}
+                            </p>
+                            <p className="truncate text-xs text-ink-muted">
+                              {order.productName}
+                            </p>
 
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
-                            <span className="font-mono font-semibold text-ink/85">
-                              {order.invoiceNumber}
-                            </span>
-                            <span className="rounded bg-white/6 px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-                              {paymentLabel}
-                            </span>
-                            <span className="hidden sm:inline">
-                              {formatDateTime(order.createdAt, isEn)}
-                            </span>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
+                              <span className="font-mono font-semibold text-ink/85">
+                                {order.invoiceNumber}
+                              </span>
+                              <span className="rounded bg-white/6 px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+                                {paymentLabel}
+                              </span>
+                              <span className="hidden sm:inline">
+                                {formatDateTime(order.createdAt, isEn)}
+                              </span>
+                            </div>
                           </div>
                         </div>
+
+                        <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+                          <p className="text-sm font-extrabold text-accent">
+                            {formatPrice(order.totalAmount, currency)}
+                          </p>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${statusStyle.pillClass}`}
+                          >
+                            {statusStyle.label}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <aside className="lg:sticky lg:top-28 lg:col-span-5">
+              {activeOrder ? (
+                <div className="overflow-hidden rounded-2xl border border-border-subtle bg-[#131924]">
+                  <div className="flex items-start justify-between gap-3 p-5">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-canvas">
+                        <Image
+                          src={activeOrder.gameImageUrl}
+                          alt={activeOrder.gameName}
+                          fill
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-extrabold text-ink sm:text-base">
+                          {activeOrder.gameName}
+                        </p>
+                        <p className="truncate text-xs font-semibold text-accent">
+                          {activeOrder.productName}
+                        </p>
+                        <p className="truncate text-[11px] text-ink-muted">
+                          {activeOrder.gamePublisher}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                        getStatusStyle(activeOrder.status, isEn).pillClass
+                      }`}
+                    >
+                      {getStatusStyle(activeOrder.status, isEn).label}
+                    </span>
+                  </div>
+
+                  <div className="px-5 pb-5">
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border-subtle bg-surface/75 p-3">
+                      <div className="flex flex-col items-center text-center">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        </span>
+                        <p className="mt-1.5 text-[11px] font-bold text-ink">
+                          {isEn ? "Created" : "Dibuat"}
+                        </p>
                       </div>
 
-                      <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
-                        <p className="text-sm font-extrabold text-accent">
-                          {formatPrice(order.totalAmount, currency)}
-                        </p>
+                      <div className="flex flex-col items-center text-center">
                         <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${statusStyle.pillClass}`}
+                          className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                            isSuccess
+                              ? "bg-emerald-500/20 text-emerald-400"
+                              : isPending
+                                ? "bg-amber-500/20 text-amber-400"
+                                : "bg-rose-500/20 text-rose-400"
+                          }`}
                         >
-                          {statusStyle.label}
+                          {isSuccess ? (
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                          ) : isPending ? (
+                            <Clock className="h-3.5 w-3.5" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                        <p className="mt-1.5 text-[11px] font-bold text-ink">
+                          {isSuccess
+                            ? isEn
+                              ? "Paid"
+                              : "Lunas"
+                            : isPending
+                              ? isEn
+                                ? "Awaiting Pay"
+                                : "Menunggu"
+                              : isEn
+                                ? "Cancelled"
+                                : "Batal"}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-center text-center">
+                        <span
+                          className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                            isSuccess
+                              ? "bg-emerald-500/20 text-emerald-400"
+                              : "bg-white/8 text-ink-muted"
+                          }`}
+                        >
+                          {isSuccess ? (
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                          ) : isFailed ? (
+                            <X className="h-3.5 w-3.5" />
+                          ) : (
+                            <Clock className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                        <p
+                          className={`mt-1.5 text-[11px] font-bold ${
+                            isSuccess ? "text-ink" : "text-ink-muted"
+                          }`}
+                        >
+                          {isSuccess
+                            ? isEn
+                              ? "Delivered"
+                              : "Terkirim"
+                            : isEn
+                              ? "Delivery"
+                              : "Pengiriman"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="relative border-t border-dashed border-border-subtle">
+                    <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full border border-border-subtle bg-canvas" />
+                    <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full border border-border-subtle bg-canvas" />
+                  </div>
+
+                  <div className="space-y-2.5 p-5 text-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-ink-muted">
+                        {isEn ? "Invoice" : "Nomor Invoice"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyInvoice(activeOrder.invoiceNumber)}
+                        className="inline-flex items-center gap-1.5 font-mono font-bold text-ink transition-colors hover:text-accent"
+                      >
+                        <span>{activeOrder.invoiceNumber}</span>
+                        {copiedInvoice === activeOrder.invoiceNumber ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5 text-ink-muted" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-ink-muted">
+                        {isEn ? "Account ID" : "ID Akun"}
+                      </span>
+                      <span className="font-semibold text-ink">
+                        {activeOrder.gameZoneId
+                          ? `${activeOrder.maskedUserId} (${activeOrder.gameZoneId})`
+                          : activeOrder.maskedUserId}
+                      </span>
+                    </div>
+
+                    {activeOrder.gameNickname && (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-ink-muted">Nickname</span>
+                        <span className="font-bold text-emerald-400">
+                          {activeOrder.gameNickname}
                         </span>
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <aside className="lg:sticky lg:top-28 lg:col-span-5">
-            {activeOrder ? (
-              <div className="overflow-hidden rounded-2xl border border-border-subtle bg-[#131924]">
-                <div className="flex items-start justify-between gap-3 p-5">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-canvas">
-                      <Image
-                        src={activeOrder.gameImageUrl}
-                        alt={activeOrder.gameName}
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold text-ink sm:text-base">
-                        {activeOrder.gameName}
-                      </p>
-                      <p className="truncate text-xs font-semibold text-accent">
-                        {activeOrder.productName}
-                      </p>
-                      <p className="truncate text-[11px] text-ink-muted">
-                        {activeOrder.gamePublisher}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${
-                      getStatusStyle(activeOrder.status, isEn).pillClass
-                    }`}
-                  >
-                    {getStatusStyle(activeOrder.status, isEn).label}
-                  </span>
-                </div>
-
-                <div className="px-5 pb-5">
-                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-border-subtle bg-surface/75 p-3">
-                    <div className="flex flex-col items-center text-center">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                      </span>
-                      <p className="mt-1.5 text-[11px] font-bold text-ink">
-                        {isEn ? "Created" : "Dibuat"}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-center text-center">
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                          isSuccess
-                            ? "bg-emerald-500/20 text-emerald-400"
-                            : isPending
-                              ? "bg-amber-500/20 text-amber-400"
-                              : "bg-rose-500/20 text-rose-400"
-                        }`}
-                      >
-                        {isSuccess ? (
-                          <Check className="h-3.5 w-3.5 stroke-[3]" />
-                        ) : isPending ? (
-                          <Clock className="h-3.5 w-3.5" />
-                        ) : (
-                          <XCircle className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                      <p className="mt-1.5 text-[11px] font-bold text-ink">
-                        {isSuccess
-                          ? isEn
-                            ? "Paid"
-                            : "Lunas"
-                          : isPending
-                            ? isEn
-                              ? "Awaiting Pay"
-                              : "Menunggu"
-                            : isEn
-                              ? "Cancelled"
-                              : "Batal"}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-center text-center">
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                          isSuccess
-                            ? "bg-emerald-500/20 text-emerald-400"
-                            : "bg-white/8 text-ink-muted"
-                        }`}
-                      >
-                        {isSuccess ? (
-                          <Check className="h-3.5 w-3.5 stroke-[3]" />
-                        ) : isFailed ? (
-                          <X className="h-3.5 w-3.5" />
-                        ) : (
-                          <Clock className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                      <p
-                        className={`mt-1.5 text-[11px] font-bold ${
-                          isSuccess ? "text-ink" : "text-ink-muted"
-                        }`}
-                      >
-                        {isSuccess
-                          ? isEn
-                            ? "Delivered"
-                            : "Terkirim"
-                          : isEn
-                            ? "Delivery"
-                            : "Pengiriman"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="relative border-t border-dashed border-border-subtle">
-                  <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full border border-border-subtle bg-canvas" />
-                  <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full border border-border-subtle bg-canvas" />
-                </div>
-
-                <div className="space-y-2.5 p-5 text-xs">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-ink-muted">
-                      {isEn ? "Invoice" : "Nomor Invoice"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyInvoice(activeOrder.invoiceNumber)}
-                      className="inline-flex items-center gap-1.5 font-mono font-bold text-ink transition-colors hover:text-accent"
-                    >
-                      <span>{activeOrder.invoiceNumber}</span>
-                      {copiedInvoice === activeOrder.invoiceNumber ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5 text-ink-muted" />
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-ink-muted">
-                      {isEn ? "Account ID" : "ID Akun"}
-                    </span>
-                    <span className="font-semibold text-ink">
-                      {activeOrder.gameZoneId
-                        ? `${activeOrder.maskedUserId} (${activeOrder.gameZoneId})`
-                        : activeOrder.maskedUserId}
-                    </span>
-                  </div>
-
-                  {activeOrder.gameNickname && (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-ink-muted">Nickname</span>
-                      <span className="font-bold text-emerald-400">
-                        {activeOrder.gameNickname}
-                      </span>
-                    </div>
-                  )}
-
-                  {activeOrder.maskedEmail && (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-ink-muted">Email</span>
-                      <span className="font-semibold text-ink">
-                        {activeOrder.maskedEmail}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-ink-muted">
-                      {isEn ? "Payment Method" : "Metode Pembayaran"}
-                    </span>
-                    <span className="font-semibold text-ink">
-                      {activeOrder.paymentMethod
-                        ? PAYMENT_LABELS[activeOrder.paymentMethod] ??
-                          activeOrder.paymentMethod.toUpperCase()
-                        : "Midtrans"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-ink-muted">
-                      {isEn ? "Order Time" : "Waktu Pesanan"}
-                    </span>
-                    <span className="font-semibold text-ink">
-                      {formatDateTime(activeOrder.createdAt, isEn)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="border-t border-dashed border-border-subtle px-5 py-4 text-xs">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-ink-muted">
-                        {isEn ? "Item Price" : "Harga Item"}
-                      </span>
-                      <span className="font-semibold text-ink">
-                        {formatPrice(activeOrder.amount, currency)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-ink-muted">
-                        {isEn ? "Service Fee" : "Biaya Layanan"}
-                      </span>
-                      <span className="font-semibold text-ink">
-                        {activeServiceFee === 0
-                          ? isEn
-                            ? "Free"
-                            : "Gratis"
-                          : formatPrice(activeServiceFee, currency)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-border-subtle pt-2.5 text-sm">
-                      <span className="font-bold text-ink">
-                        {isEn ? "Total" : "Total Bayar"}
-                      </span>
-                      <span className="font-extrabold text-accent">
-                        {formatPrice(activeOrder.totalAmount, currency)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 border-t border-border-subtle bg-surface/60 p-4 sm:grid-cols-2">
-                  <Link
-                    href={`/invoice/${activeOrder.invoiceNumber}`}
-                    className="btn-sheen flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-extrabold text-canvas shadow-[0_0_20px_-6px_rgba(56,189,248,0.65)] transition-all duration-200 hover:bg-accent-soft active:scale-95"
-                  >
-                    {isPending ? (
-                      <CreditCard className="h-4 w-4" />
-                    ) : (
-                      <ArrowUpRight className="h-4 w-4" />
                     )}
-                    <span>
-                      {isPending
-                        ? isEn
-                          ? "Continue Payment"
-                          : "Lanjutkan Bayar"
-                        : isEn
-                          ? "Full Receipt"
-                          : "Buka Struk"}
-                    </span>
-                  </Link>
 
-                  <Link
-                    href={`/topup/${activeOrder.gameSlug}`}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-[#161D2A] px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent/60 hover:text-accent active:scale-95"
-                  >
-                    <span>{isEn ? "Order Again" : "Top Up Lagi"}</span>
-                  </Link>
+                    {activeOrder.maskedEmail && (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-ink-muted">Email</span>
+                        <span className="font-semibold text-ink">
+                          {activeOrder.maskedEmail}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-ink-muted">
+                        {isEn ? "Payment Method" : "Metode Pembayaran"}
+                      </span>
+                      <span className="font-semibold text-ink">
+                        {activeOrder.paymentMethod
+                          ? PAYMENT_LABELS[activeOrder.paymentMethod] ??
+                            activeOrder.paymentMethod.toUpperCase()
+                          : "Midtrans"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-ink-muted">
+                        {isEn ? "Order Time" : "Waktu Pesanan"}
+                      </span>
+                      <span className="font-semibold text-ink">
+                        {formatDateTime(activeOrder.createdAt, isEn)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-dashed border-border-subtle px-5 py-4 text-xs">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink-muted">
+                          {isEn ? "Item Price" : "Harga Item"}
+                        </span>
+                        <span className="font-semibold text-ink">
+                          {formatPrice(activeOrder.amount, currency)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink-muted">
+                          {isEn ? "Service Fee" : "Biaya Layanan"}
+                        </span>
+                        <span className="font-semibold text-ink">
+                          {activeServiceFee === 0
+                            ? isEn
+                              ? "Free"
+                              : "Gratis"
+                            : formatPrice(activeServiceFee, currency)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-border-subtle pt-2.5 text-sm">
+                        <span className="font-bold text-ink">
+                          {isEn ? "Total" : "Total Bayar"}
+                        </span>
+                        <span className="font-extrabold text-accent">
+                          {formatPrice(activeOrder.totalAmount, currency)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 border-t border-border-subtle bg-surface/60 p-4 sm:grid-cols-2">
+                    <Link
+                      href={`/invoice/${activeOrder.invoiceNumber}`}
+                      className="btn-sheen flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-extrabold text-canvas shadow-[0_0_20px_-6px_rgba(56,189,248,0.65)] transition-all duration-200 hover:bg-accent-soft active:scale-95"
+                    >
+                      {isPending ? (
+                        <CreditCard className="h-4 w-4" />
+                      ) : (
+                        <ArrowUpRight className="h-4 w-4" />
+                      )}
+                      <span>
+                        {isPending
+                          ? isEn
+                            ? "Continue Payment"
+                            : "Lanjutkan Bayar"
+                          : isEn
+                            ? "Full Receipt"
+                            : "Buka Struk"}
+                      </span>
+                    </Link>
+
+                    <Link
+                      href={`/topup/${activeOrder.gameSlug}`}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-[#161D2A] px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent/60 hover:text-accent active:scale-95"
+                    >
+                      <span>{isEn ? "Order Again" : "Top Up Lagi"}</span>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
-                <p className="text-sm font-bold text-ink">
-                  {isEn ? "No order selected" : "Belum ada pesanan dipilih"}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  {isEn
-                    ? "Search an invoice or pick a transaction on the left to inspect its live progress."
-                    : "Cari transaksi di atas atau pilih pesanan di sebelah kiri untuk melihat detail pelacakan."}
-                </p>
-              </div>
-            )}
-          </aside>
-        </div>
-      </section>
+              ) : (
+                <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
+                  <p className="text-sm font-bold text-ink">
+                    {isEn ? "No order selected" : "Belum ada pesanan dipilih"}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {isEn
+                      ? "Pick a transaction on the left to inspect its details."
+                      : "Pilih transaksi di sebelah kiri untuk melihat detail pelacakan."}
+                  </p>
+                </div>
+              )}
+            </aside>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
