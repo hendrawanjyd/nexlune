@@ -19,7 +19,12 @@ export type AuthUser = {
 };
 
 function getSecret() {
-  return process.env.AUTH_SECRET || DEV_FALLBACK_SECRET;
+  const secret = process.env.AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET wajib diisi di environment production");
+  }
+  return DEV_FALLBACK_SECRET;
 }
 
 function signData(encodedPayload: string) {

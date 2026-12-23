@@ -1,6 +1,10 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const PAYMENT_FEES: Record<string, number> = {
   qris: 0,
@@ -23,12 +27,24 @@ function generateInvoiceNumber() {
   const yy = String(now.getFullYear()).slice(-2);
   const mm = String(now.getMonth() + 1).padStart(2, "0");
   const dd = String(now.getDate()).padStart(2, "0");
-  const random = Math.floor(1000 + Math.random() * 9000);
-  return `INV-NX-${yy}${mm}${dd}-${random}`;
+  const suffix = crypto.randomBytes(4).toString("hex").toUpperCase();
+  return `INV-NX-${yy}${mm}${dd}-${suffix}`;
 }
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(`checkout:${ip}`, 10, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Terlalu banyak percobaan checkout, tunggu sebentar ya",
+        },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
+
     const serverKey = process.env.MIDTRANS_SERVER_KEY;
     if (!serverKey) {
       return NextResponse.json(
@@ -47,13 +63,27 @@ export async function POST(request: Request) {
     const productId = String(body.productId ?? "").trim();
     const userId = String(body.userId ?? "").trim();
     const zoneId = String(body.zoneId ?? "").trim();
-    const nickname = body.nickname ? String(body.nickname).trim() : null;
+    const nickname = body.nickname ? String(body.nickname).trim().slice(0, 60) : null;
     const paymentMethod = String(body.paymentMethod ?? "").trim();
-    const email = String(body.email ?? "").trim();
+    const email = String(body.email ?? "").trim().toLowerCase();
 
     if (!gameSlug || !productId || !userId || !paymentMethod || !email) {
       return NextResponse.json(
         { success: false, message: "Data pesanan belum lengkap" },
+        { status: 400 }
+      );
+    }
+
+    if (userId.length < 2 || userId.length > 60 || zoneId.length > 30) {
+      return NextResponse.json(
+        { success: false, message: "Format ID akun game tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    if (email.length > 120 || !EMAIL_REGEX.test(email)) {
+      return NextResponse.json(
+        { success: false, message: "Format alamat email tidak valid" },
         { status: 400 }
       );
     }

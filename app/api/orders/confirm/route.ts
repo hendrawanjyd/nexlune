@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 function mapMidtransStatus(transactionStatus: string, fraudStatus?: string) {
   const status = transactionStatus.trim().toLowerCase();
@@ -25,6 +26,18 @@ function mapMidtransStatus(transactionStatus: string, fraudStatus?: string) {
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(`confirm:${ip}`, 20, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Terlalu banyak permintaan, coba beberapa saat lagi",
+        },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
+
     const serverKey = process.env.MIDTRANS_SERVER_KEY;
     if (!serverKey) {
       return NextResponse.json(
@@ -34,16 +47,16 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const invoiceNumber = String(body.invoiceNumber ?? "").trim();
+    const invoiceNumber = String(body.invoiceNumber ?? "").trim().toUpperCase();
     const source = String(body.source ?? "").trim();
     const snapResult =
       body.snapResult && typeof body.snapResult === "object"
         ? (body.snapResult as Record<string, unknown>)
         : null;
 
-    if (!invoiceNumber) {
+    if (!invoiceNumber || invoiceNumber.length > 50) {
       return NextResponse.json(
-        { success: false, message: "Nomor invoice wajib diisi" },
+        { success: false, message: "Nomor invoice tidak valid" },
         { status: 400 }
       );
     }
@@ -127,7 +140,26 @@ export async function POST(request: Request) {
       }
     }
 
-    if (isSandbox && gotNotFound && source === "snap_on_success") {
+    const snapOrderMatches =
+      snapResult?.order_id !== undefined &&
+      String(snapResult.order_id).trim().toUpperCase() === invoiceNumber;
+    const snapStatus = String(snapResult?.transaction_status ?? "")
+      .trim()
+      .toLowerCase();
+    const snapReportedPaid =
+      snapStatus === "settlement" ||
+      snapStatus === "capture" ||
+      snapStatus === "success" ||
+      String(snapResult?.status_code ?? "") === "200";
+
+    if (
+      isSandbox &&
+      order.paymentMethod === "dana" &&
+      gotNotFound &&
+      source === "snap_on_success" &&
+      snapOrderMatches &&
+      snapReportedPaid
+    ) {
       const updated = await prisma.order.update({
         where: { id: order.id },
         data: {
